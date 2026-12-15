@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Last Seen</title>
+<meta name="description" content="Where the Catchers were last seen: live sightings on the Göteborg tram map.">
+<meta name="theme-color" content="#13242e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:ital,wght@0,600;0,800;1,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--land:light-dark(#ece7da,#10202a);--st:light-dark(#fbfaf4,#1c323e);--water:light-dark(#a9d8e8,#0b3646);--wink:light-dark(#2b6f88,#7cc3d8);--park:light-dark(#cfe4b6,#15352b);--ink:light-dark(#13242e,#eef4f5);--panel:light-dark(#fff,#172b36);--mute:light-dark(#4f5f67,#a4b6be);--line:light-dark(#d6d0c2,#2c4652);--roof:light-dark(#f8f5ee,#294352);--wn:light-dark(#e2dccf,#223a48);--we:light-dark(#cfc7b7,#1d3340);--ws:light-dark(#b9af9c,#152733);--ww:light-dark(#d9d2c3,#203745);--hz:light-dark(rgb(232 238 240/.95),rgb(9 22 30/.95));--sky:light-dark(#dcebf0,#0a1820);--acc:#d6127e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--land);color:var(--ink);font:16px/1.4 Overpass,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+#map{position:fixed;inset:0;touch-action:none;overflow:hidden;cursor:grab}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#haze{position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--hz),transparent 34%)}
+#ov{position:absolute;inset:0;pointer-events:none}
+#ov>*,#mk>*,#ed>*{position:absolute;left:0;top:0}
+.me b{position:absolute;width:22px;height:22px;left:-11px;top:-11px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgb(26 115 232/.2),0 3px 6px rgb(0 0 0/.35)}
+.mk,.edge{pointer-events:auto;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;min-width:44px}
+.b{position:relative;display:grid;place-items:center;min-width:var(--z);height:var(--z);padding:calc(var(--z)*.08) calc(var(--z)*.16) 0;border-radius:calc(var(--z)*.22);background:var(--c);color:var(--tc,#fff);font-weight:800;font-size:calc(var(--z)*.56);line-height:1;border:2px solid #fff;box-shadow:inset 0 -3px 0 rgb(0 0 0/.18),0 2px 0 rgb(0 0 0/.2),0 10px 18px rgb(0 0 0/.3);letter-spacing:-.02em}
+.t{margin-top:4px;background:var(--ink);color:var(--panel);font-size:13px;font-weight:800;padding:2px 8px 0;border-radius:99px;white-space:nowrap}
+.mk{display:block;min-width:0}.mk::after{content:'';position:absolute;inset:min(-5px,calc((var(--z) - 44px)/2))}
+.tag{pointer-events:auto;border:0;margin:0;padding:3px 8px 1px 6px;border-radius:8px;background:var(--panel);color:var(--ink);font:800 13px/1.25 Overpass,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 5px rgb(0 0 0/.25);border-left:4px solid var(--c);display:flex;gap:6px;align-items:baseline;z-index:5}
+.tag i{font-style:normal;font-weight:700;font-size:12px;color:var(--mute)}.tag.cmp b{display:none}.tag.sel{box-shadow:0 0 0 2px var(--c),0 2px 8px rgb(0 0 0/.3)}
+.pin{position:relative;display:block;width:var(--z);height:var(--z)}
+.gd{position:absolute;left:50%;top:50%;width:calc(var(--z)*.95);height:calc(var(--z)*.34);border-radius:50%;background:rgb(0 0 0/.28);transform:translate(-50%,calc(var(--z)*.34))}
+.tear{position:absolute;inset:0;background:var(--c);border:2.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgb(0 0 0/.12),0 0 12px rgb(0 0 0/.3)}
+.arw{position:absolute;left:50%;top:50%;width:calc(var(--z)*2.1);height:calc(var(--z)*2.1);margin:calc(var(--z)*-1.05) 0 0 calc(var(--z)*-1.05);pointer-events:none;overflow:visible}
+.txt{position:absolute;inset:0;display:grid;place-items:center;color:var(--tc,#fff);line-height:1;padding-top:calc(var(--z)*.08)}
+.txt b{font-weight:800;font-size:calc(var(--z)*.5);letter-spacing:-.02em}
+.txt .who{width:calc(var(--z)*.5);height:calc(var(--z)*.5);fill:currentColor}
+.pin .t{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);margin:0;z-index:2;box-shadow:0 1px 4px rgb(0 0 0/.3)}
+.edge .gd{display:none}
+.edge{--z:32px}
+.more{pointer-events:auto;border:0;min-height:44px;padding:2px 14px 0;border-radius:99px;background:var(--ink);color:var(--panel);font-weight:800;font-size:15px;white-space:nowrap;box-shadow:0 2px 8px rgb(0 0 0/.3);--c:var(--ink);z-index:6}.more span:last-child{font-weight:600}.more .ar i{top:-38px}
+.ar{position:absolute;left:50%;top:50%;width:0;height:0}
+.ar i{position:absolute;left:-9px;top:-44px;border:9px solid transparent;border-bottom:12px solid var(--c);border-top:0}
+header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:flex-end;align-items:flex-start;gap:8px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;z-index:20}
+header>*,#lc>*,#rt>*{pointer-events:auto}
+#rt{display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.pill,.round{border:0;background:var(--panel);color:var(--ink);box-shadow:0 2px 10px rgb(0 0 0/.18);min-height:48px;border-radius:99px;font-weight:800}
+.pill{padding:2px 18px 0;display:inline-flex;align-items:center;gap:8px}
+.pill small{font-weight:600;color:var(--mute);font-size:14px}
+.round{width:48px;display:grid;place-items:center;padding:0}
+#dim{padding-top:3px;font-size:16px}
+#empty{position:fixed;left:16px;right:16px;top:calc(50% - 60px);margin:auto;width:max-content;max-width:calc(100% - 32px);text-align:center;background:var(--ink);color:var(--panel);font-weight:800;padding:12px 18px 9px;border-radius:14px;z-index:5;pointer-events:none}
+#lc{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(max(8px,env(safe-area-inset-bottom)) + 62px);display:flex;flex-direction:column;align-items:flex-start;gap:10px;z-index:20;pointer-events:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:auto;max-width:560px;max-height:92%;overflow:auto;background:var(--panel);border-radius:22px 22px 0 0;padding:18px max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:50;box-shadow:0 -6px 30px rgb(0 0 0/.25)}
+.sheet h2{margin:0;font-size:24px;line-height:1.1;font-weight:800}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.hd h2{flex:1}
+.x{border:0;background:none;width:44px;height:44px;font-size:28px;margin:-8px -8px -8px 0;flex:none}
+.ad{display:grid;place-items:center;width:100%;max-width:320px;height:50px;margin:18px auto 0;border-radius:12px;background:var(--land);border:1.5px dashed var(--line);color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.ad.mr{max-width:300px;height:250px}
+#cvb{flex:none}
+#cs{margin:0 0 4px;font-size:19px;font-weight:800;line-height:1.25;color:var(--acc)}#cs small{font-size:14px;font-weight:600;color:var(--mute)}
+#cc{margin:0;font-size:15px;font-weight:600;color:var(--mute)}
+#cw{margin:0 0 8px;font-size:18px;font-weight:800;line-height:1.2}
+.facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0;font-size:17px}
+.facts b{font-size:26px;display:block;line-height:1.1}
+.facts span{color:var(--mute);font-size:14px;font-weight:600}
+blockquote{margin:10px 0 0;padding:8px 12px 6px;border-radius:12px;background:var(--land);font-size:15px}
+#mapAd{position:fixed;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));margin:auto;width:min(320px,calc(100% - 24px));height:50px;z-index:15;display:grid;place-items:center;border-radius:10px;background:var(--panel);opacity:.92;border:1.5px dashed var(--line);color:var(--mute);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 2px 10px rgb(0 0 0/.12)}
+#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--ink);color:var(--panel);font-weight:800;padding:12px 18px 9px;border-radius:12px;z-index:60;max-width:calc(100% - 32px);text-align:center}
+#probe{position:absolute;visibility:hidden}
+</style>
+</head>
+<body>
+<div id="map">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="haze"></div>
+  <div id="ov"><div class="me"><b></b></div><div id="mk"></div><div id="ed"></div></div>
+</div>
+
+<header>
+  <div id="rt">
+    <button class="round" id="compass" aria-label="North up" aria-pressed="true">
+      <svg width="30" height="30" viewBox="-15 -15 30 30"><g id="needle"><path d="M0-12 5 0H-5z" fill="#d22d2a"/><path d="M0 12 5 0H-5z" fill="currentColor" opacity=".35"/></g><circle r="2" fill="currentColor"/></svg>
+    </button>
+    <button class="round" id="dim" aria-label="Show flat 2D map">2D</button>
+  </div>
+</header>
+
+<div id="empty" hidden>No sightings in the last 10 minutes.</div>
+
+<div id="lc">
+  <button class="round" id="recenter" aria-label="Back to my position" hidden>
+    <svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8z" fill="#1a73e8"/></svg>
+  </button>
+</div>
+
+<aside id="mapAd" aria-label="Advertisement">Ad space</aside>
+
+<section class="sheet" id="card" hidden aria-label="Sighting details">
+  <div class="hd"><span id="cvb"></span><h2 id="cp"></h2><button class="x" data-close aria-label="Close">×</button></div>
+  <p id="cw"></p>
+  <p id="cs"></p>
+  <p id="cc"></p>
+  <blockquote id="cr"></blockquote>
+  <div class="ad" role="complementary" aria-label="Advertisement">Ad space</div>
+</section>
+
+<div id="toast" hidden></div>
+<i id="probe"></i>
+<script src="core.js"></script>
+<script src="api.js"></script>
+<script>
+{
+/* ground pieces */
+const BLOCKS=[];const hw=v=>v%800===0?14:8;
+for(let x=BX[0];x<BX[1];x+=200)for(let y=BY[0];y<BY[1];y+=200)BLOCKS.push([x+hw(x),y+hw(y),x+200-hw(x+200),y+200-hw(y+200)]);
+const ell=p=>Array.from({length:28},(_,i)=>{const a=i/28*Math.PI*2;return[p.x+p.rx*Math.cos(a),p.y+p.ry*Math.sin(a)]});
+const PARKP=PARKS.map(ell);
+const RIVC=RIVL.map(p=>[p[0],p[1]]),RIVER=offL(RIVL,p=>-p[2]).concat(offL(RIVL,p=>p[2]).reverse());
+const riverD=(x,y)=>{const n=nearestOn(RIVC,x,y);return n.d-RIVL[n.i][2]};
+const RB=[[57.7148,11.9555,70,230],[57.7132,11.9620,60,170],[57.7088,11.9330,90,120]];
+const BASINS=RB.map(([la,lo,w,h])=>{const[x,y]=P(la,lo);return[[x-w,y-h],[x+w,y-h],[x+w,y+h],[x-w,y+h]]});
+const cross=(a,b,c,d)=>{const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));return o(a,b,c)!==o(a,b,d)&&o(c,d,a)!==o(c,d,b)};
+const BRIDGES=[];for(const l of LINES)for(let i=0;i<l.c0.length-1;i++){const a=l.c0[i],b=l.c0[i+1];for(let k=0;k<RIVC.length-1;k++)if(cross(a,b,RIVC[k],RIVC[k+1])){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);
+ let lo=0,hi=1;while(lo<1&&riverD(a[0]+dx*lo,a[1]+dy*lo)>-40)lo+=.01;while(hi>0&&riverD(a[0]+dx*hi,a[1]+dy*hi)>-40)hi-=.01;lo=Math.max(0,lo-280/L);hi=Math.min(1,hi+280/L);
+ BRIDGES.push([[a[0]+dx*lo,a[1]+dy*lo],[a[0]+dx*hi,a[1]+dy*hi]]);break}}
+const inPark=(x,y)=>PARKS.some(p=>((x-p.x)/(p.rx+80))**2+((y-p.y)/(p.ry+80))**2<1);
+const inBasin=(x,y)=>BASINS.some(b=>x>b[0][0]-60&&x<b[1][0]+60&&y>b[0][1]-60&&y<b[2][1]+60);
+const nearPath=(x,y,list,d)=>list.some(p=>{for(let i=0;i<p.length-1;i++)if(segD(x,y,p[i],p[i+1]).d<d)return true;return false});
+const pathD=(x,y,list)=>{let m=Infinity;for(const p of list)for(let i=0;i<p.length-1;i++)m=Math.min(m,segD(x,y,p[i],p[i+1]).d);return m};
+const CEN=P(57.7050,11.9660),BLD=[];
+for(let x0=BX[0];x0<BX[1];x0+=200)for(let y0=BY[0];y0<BY[1];y0+=200){
+ const mx=x0+100,my=y0+100,i=x0/200,j=y0/200;
+ if(riverD(mx,my)<120||inPark(mx,my)||inBasin(mx,my))continue;
+ const dl=pathD(mx,my,LINES.map(l=>l.c0)),dc=Math.hypot(mx-CEN[0],my-CEN[1]);
+ if(dl<130||nearPath(mx,my,ROADS.map(r=>r.p),110))continue;
+ const keep=dc<2400?1:clamp(1.2-(dl-400)/900,0,1);if(rnd(i*7+j*3)>keep)continue;
+ const a=[x0+hw(x0)+10,y0+hw(y0)+10,x0+200-hw(x0+200)-10,y0+200-hw(y0+200)-10];
+ const s=i*131+j*71;
+ const ht=k=>Math.round(9+rnd(s+k)*18+55*Math.exp(-((dc/1100)**2))*rnd(s+k+9)+(rnd(s+k+5)>.94?30:0));
+ const r=rnd(s);
+ const boxes=r<.4?[a]:r<.7?[[a[0],a[1],(a[0]+a[2])/2-6,a[3]],[(a[0]+a[2])/2+6,a[1],a[2],a[3]]]:[[a[0],a[1],a[2],(a[1]+a[3])/2-6],[a[0],(a[1]+a[3])/2+6,a[2],a[3]]];
+ boxes.forEach((b,k)=>BLD.push({x0:b[0],y0:b[1],x1:b[2],y1:b[3],h:ht(k),mx:(b[0]+b[2])/2,my:(b[1]+b[3])/2}));
+}
+const sched=(L,dir)=>{ // scheduled seconds along the direction's stop order; sample lines get times from distance
+ const seq=dirSeq(L,dir);if(L.dirs&&L.dirs[dir])return L.dirs[dir].t;const v=L.type==='Bus'?5.5:5;let t=0;return seq.map((n,i)=>i?(t+=Math.hypot(ST[n][0]-ST[seq[i-1]][0],ST[n][1]-ST[seq[i-1]][1])/v+24):0)};
+
+/* ---------- state ---------- */
+const TILT=52;
+let list=[];
+let H=0,hasH=false,northUp=false,auto=true,dirty=true;
+let W=innerWidth,Ht=innerHeight,dpr=1,AD={top:innerHeight-58,left:0,right:0};
+const V={cx:U.x,cy:U.y,s:.2,r:0,t:TILT,y:0},T={...V};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const active=()=>list.filter(s=>{const a=now()-s.seenAt;return a<=TEN&&a>-60000});
+/* the shared sightings: each phone reads the posted text itself, so placing follows the same rules everywhere */
+let recs=[],sig='',grid='';
+const cache=new Map();
+function setRecords(rs){recs=rs;const gd=U.fix?Math.round(U.x/50)+','+Math.round(U.y/50):'c',sg=rs.map(r=>r.id).join()+'|'+gd;if(sg===sig)return false;sig=sg;
+ list=rs.map(r=>{let c=cache.get(r.id);if(!c||c.gd!==gd){try{c={gd,s:{...make(parse(r.raw),r.raw,0),id:r.id,seenAt:r.seenAt,postedAt:r.postedAt}}}catch(e){c={gd,s:null}}cache.set(r.id,c)}return c.s}).filter(Boolean);
+ if(sel)sel=list.find(s=>s.id===sel.id)||sel;return true}
+
+/* ---------- camera ---------- */
+const rad=d=>d*Math.PI/180;
+function cam(v){const r=rad(v.r),t=rad(v.t*clamp(v.s*700/(Math.min(W,Ht)/2),.4,1)),f=Ht*1.25,D=f/v.s;
+ return{v,c:Math.cos(r),s:Math.sin(r),st:Math.sin(t),ct:Math.cos(t),f,D,X0:W/2,Y0:Ht*(.5+.06*v.t/TILT)-(v.y||0),near:D*.05,camX:v.cx+D*Math.sin(t)*Math.sin(r),camY:v.cy+D*Math.sin(t)*Math.cos(r)}}
+function proj(C,x,y,z=0){const dx=x-C.v.cx,dy=y-C.v.cy,rx=dx*C.c-dy*C.s,ry=dx*C.s+dy*C.c,d=C.D-ry*C.st-z*C.ct,up=-ry*C.ct+z*C.st;
+ if(d<C.near)return{x:C.X0+rx,y:Ht*20,d,k:0,b:1,rx,ry};const k=C.f/d;return{x:C.X0+rx*k,y:C.Y0-up*k,d,k,b:0,rx,ry}}
+function unproj(C,sx,sy){const a=(sx-C.X0)/C.f,b=(C.Y0-sy)/C.f;let den=b*C.st-C.ct;if(den>-.08)den=-.08;const ry=b*C.D/den,d=C.D-ry*C.st,rx=a*d;
+ return{x:rx*C.c+ry*C.s+C.v.cx,y:-rx*C.s+ry*C.c+C.v.cy}}
+const age=s=>Math.max(0,Math.min(10,(now()-s.seenAt)/60000));
+const size=a=>Math.round(30-a); // fresh 30 px down to 20 px at 10 min: size encodes freshness only
+const lab=a=>a<1?'now':Math.floor(a)+' min';
+const dist=s=>Math.hypot(s.x-U.x,s.y-U.y);
+const fmtD=d=>d<1000?Math.max(10,Math.round(d/10)*10)+' m':(d/1000).toFixed(1)+' km';
+const hhmm=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
+const CARD=['north','north-east','east','south-east','south','south-west','west','north-west'];
+function rel(s){const b=Math.atan2(s.x-U.x,-(s.y-U.y))*180/Math.PI,d=((b-H)%360+540)%360-180;if(!hasH)return'to the '+CARD[Math.round(((b%360)+360)%360/45)%8];return Math.abs(d)<=40?'ahead':Math.abs(d)>=140?'behind you':d>0?'to your right':'to your left'}
+function coming(s){if(s.h==null||dist(s)<60)return'';const b=Math.atan2(U.x-s.x,-(U.y-s.y))*180/Math.PI,d=Math.abs(((b-s.h)%360+540)%360-180);return d<60?'Heading your way':d>120?'Heading away from you':''}
+
+/* ---------- colours from CSS (follow the theme) ---------- */
+const probe=$('#probe');let K={};
+function colours(){const g=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+ for(const n of ['land','st','water','wink','park','ink','panel','mute','roof','wn','we','ws','ww','sky'])K[n]=g('--'+n);dirty=true}
+colours();
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',colours);
+new MutationObserver(colours).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','style','class']});
+document.fonts?.ready.then(()=>{dirty=true;if(typeof build==='function'&&marks)build()});
+const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+
+/* ---------- drawing ---------- */
+const gl=$('#gl'),g=gl.getContext('2d');
+function resize(){W=innerWidth;Ht=innerHeight;AD=$('#mapAd').getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);gl.width=Math.round(W*dpr);gl.height=Math.round(Ht*dpr);dirty=true}
+function poly(C,pts,clip){
+ let P=pts.map(([x,y])=>{const dx=x-C.v.cx,dy=y-C.v.cy;return[dx*C.c-dy*C.s,dx*C.s+dy*C.c]});
+ if(C.st>.001){const lim=(C.D-C.near)/C.st,o=[];
+  for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],ia=a[1]<=lim,ib=b[1]<=lim;if(ia)o.push(a);if(ia!==ib){const t=(lim-a[1])/(b[1]-a[1]);o.push([a[0]+(b[0]-a[0])*t,lim])}}
+  if(!clip&&o.length!==P.length)return;P=o}
+ if(P.length<3)return;
+ P.forEach(([rx,ry],i)=>{const d=C.D-ry*C.st,k=C.f/d,X=C.X0+rx*k,Y=C.Y0+ry*C.ct*k;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();
+}
+function fillPolys(C,ps,colour,clip){g.beginPath();for(const p of ps)poly(C,p,clip);g.fillStyle=colour;g.fill()}
+const rect=b=>[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]];
+function path(C,pts,metres,colour,minW,maxW){ // a ground line whose width follows perspective, batched by width
+ const B=new Map();
+ for(let i=0;i<pts.length-1;i++){const [ax,ay]=pts[i],[bx,by]=pts[i+1],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/150));let a=proj(C,ax,ay);
+  for(let j=1;j<=n;j++){const b=proj(C,ax+(bx-ax)*j/n,ay+(by-ay)*j/n);
+   if(!a.b&&!b.b&&!((a.x<-50&&b.x<-50)||(a.x>W+50&&b.x>W+50)||(a.y<-50&&b.y<-50)||(a.y>Ht+50&&b.y>Ht+50))){const w=Math.round(clamp(metres*(a.k+b.k)/2,minW,maxW)*2)/2;let q=B.get(w);if(!q)B.set(w,q=[]);q.push(a.x,a.y,b.x,b.y)}a=b}}
+ g.strokeStyle=colour;g.lineCap='round';g.lineJoin='round';
+ for(const [w,q] of B){g.lineWidth=w;g.beginPath();for(let i=0;i<q.length;i+=4){g.moveTo(q[i],q[i+1]);g.lineTo(q[i+2],q[i+3])}g.stroke()}
+}
+function chevron(C,x,y,h,m,fill){const f=[Math.sin(rad(h)),-Math.cos(rad(h))],r=[-f[1],f[0]],P=(a,b)=>[x+f[0]*a*m+r[0]*b*m,y+f[1]*a*m+r[1]*b*m];
+ g.beginPath();poly(C,[P(1,0),P(-.7,.8),P(-.35,0),P(-.7,-.8)]);g.fillStyle=fill;g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke()}
+function circlePts(x,y,r){return Array.from({length:40},(_,i)=>{const a=i/40*Math.PI*2;return[x+r*Math.cos(a),y+r*Math.sin(a)]})}
+
+let placed=[];
+function free(x0,y0,x1,y1){if(x0<2||x1>W-2||y0<64||y1>Ht-8)return false;for(const r of placed)if(x0<r[2]&&x1>r[0]&&y0<r[3]&&y1>r[1])return false;placed.push([x0,y0,x1,y1]);return true}
+function label(text,x,y,fs,ang,colour,style,align,force){
+ g.font=`${style||'600'} ${fs}px Overpass, system-ui, sans-serif`;const w=g.measureText(text).width;
+ const c=Math.abs(Math.cos(ang)),s=Math.abs(Math.sin(ang)),bw=w*c+fs*s,bh=w*s+fs*c,ox=align==='left'?x:align==='right'?x-bw:x-bw/2;
+ if(!free(ox-3,y-bh/2-3,ox+bw+3,y+bh/2+3)&&!force)return false;
+ g.save();g.translate(x,y);g.rotate(ang);g.textAlign=align||'center';g.textBaseline='middle';
+ g.lineJoin='round';g.lineWidth=Math.max(3,fs*.28);g.strokeStyle=K.land;g.strokeText(text,0,1);g.fillStyle=colour;g.fillText(text,0,1);g.restore();return true}
+const w0=(t,fs,wt)=>{g.font=`${wt} ${fs}px Overpass, system-ui, sans-serif`;return g.measureText(t).width};
+const fsBy=(d,big,small)=>Math.round(clamp(big-d/110,small,big));
+
+function draw(C,LY){
+ const act=active();
+ g.setTransform(dpr,0,0,dpr,0,0);
+  const R=Math.min(Math.max(W,Ht)*2/V.s+300,2200),BV=BLD.filter(b=>Math.abs(b.mx-V.cx)<R&&Math.abs(b.my-V.cy)<R);
+  g.fillStyle=K.land;g.fillRect(0,0,W,Ht);{g.beginPath();for(const q of BLOCKS)if(Math.abs(q[0]+100-V.cx)<R&&Math.abs(q[1]+100-V.cy)<R)poly(C,rect([q[0]-hw(q[0])-1,q[1]-hw(q[1])-1,q[2]+hw(q[2])+1,q[3]+hw(q[3])+1]),0);g.fillStyle=K.st;g.fill();g.beginPath();for(const q of BLOCKS)if(Math.abs(q[0]+100-V.cx)<R&&Math.abs(q[1]+100-V.cy)<R)poly(C,rect(q));g.fillStyle=K.land;g.fill()}
+ fillPolys(C,PARKP,K.park,1);
+ for(const r of ROADS)path(C,r.p,30,K.st,1,14);
+ fillPolys(C,[RIVER,...BASINS],K.water,1);
+ for(const b of BRIDGES)path(C,b,46,K.st,2,18);
+ // how sure is each sighting: an area circle, or a whole line lit up
+ for(const s of act){
+  if(s.kind==='area'){const c=col(s.vehicle);g.beginPath();poly(C,circlePts(s.x,s.y,s.r),1);g.fillStyle=rgba(c,.16);g.fill();g.setLineDash([8,7]);g.lineWidth=2.5;g.strokeStyle=rgba(c,.8);g.stroke();g.setLineDash([])}
+  if(s.kind==='line'&&LM[s.vehicle]&&sel&&sel.id===s.id)path(C,LM[s.vehicle].pts,70,rgba(LM[s.vehicle].c,.28),6,40);
+ }
+ const RS=sel?reach(sel):null,SL=RS?[...new Set(RS.runs.map(r=>r.L))]:sel?LINES.filter(l=>l.ref===sel.vehicle):[];
+ for(const l of SL){path(C,l.pts,l.type==='Bus'?6:9,rgba(l.c,.35),1,l.type==='Bus'?3.5:5)}
+ if(RS)for(const r of RS.runs){const L=r.L,b=L.type==='Bus';path(C,r.pts,b?11:16,K.panel,2.5,b?8:11);path(C,r.pts,b?7:11,L.c,1.6,b?5:8)}
+ // heading cone
+ const u=proj(C,U.x,U.y);
+ if(!u.b&&U.fix&&hasH){const R=90/V.s,pts=[[U.x,U.y]];for(let a=-30;a<=30;a+=6){const h=rad(H+a);pts.push([U.x+Math.sin(h)*R,U.y-Math.cos(h)*R])}
+  const tip=proj(C,U.x+Math.sin(rad(H))*R,U.y-Math.cos(rad(H))*R),rr=Math.max(10,Math.hypot(tip.x-u.x,tip.y-u.y));
+  const gr=g.createRadialGradient(u.x,u.y,0,u.x,u.y,rr);gr.addColorStop(0,'rgba(26,115,232,.5)');gr.addColorStop(1,'rgba(26,115,232,0)');g.beginPath();poly(C,pts);g.fillStyle=gr;g.fill()}
+ // building shadows, then buildings far to near
+ g.beginPath();for(const b of BV){const o=b.h*.6;poly(C,[[b.x0,b.y0],[b.x1,b.y0],[b.x1+o,b.y0+o],[b.x1+o,b.y1+o],[b.x0+o,b.y1+o],[b.x0,b.y1]])}
+ g.fillStyle='rgba(20,30,40,.13)';g.fill();
+ const vis=[];for(const b of BV){const p=proj(C,b.mx,b.my);if(p.b||p.x<-250||p.x>W+250||p.y<-400||p.y>Ht+250)continue;vis.push([p.d,b])}
+ vis.sort((a,b)=>b[0]-a[0]);
+ for(const [,b] of vis){const c=[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]],lo=c.map(([x,y])=>proj(C,x,y,0)),hi=c.map(([x,y])=>proj(C,x,y,b.h));
+  if(lo.some(p=>p.b)||hi.some(p=>p.b))continue;
+  const wall=(i,j,cl)=>{g.beginPath();g.moveTo(lo[i].x,lo[i].y);g.lineTo(lo[j].x,lo[j].y);g.lineTo(hi[j].x,hi[j].y);g.lineTo(hi[i].x,hi[i].y);g.closePath();g.fillStyle=cl;g.fill()};
+  if(C.camY<b.y0)wall(0,1,K.wn);if(C.camY>b.y1)wall(2,3,K.ws);if(C.camX>b.x1)wall(1,2,K.we);if(C.camX<b.x0)wall(3,0,K.ww);
+  g.beginPath();hi.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fillStyle=K.roof;g.fill()}
+ // stops: only the ones that matter right now
+ const near=nearStop(),named=new Set([near.name]),lineStops=new Set(RS?RS.stops:[]);if(RS)RS.ends.forEach(n=>named.add(n));
+ const sp=STOPS.filter(s=>named.has(s.name)||lineStops.has(s.name)).map(s=>({s,p:proj(C,s.x,s.y),d:dist(s)})).filter(o=>!o.p.b).sort((a,b)=>a.d-b.d);
+ for(const {s,p} of sp){const r=clamp(20*p.k,3.5,9);g.beginPath();g.ellipse(p.x,p.y,r,r*Math.max(C.ct,.45),0,0,7);g.fillStyle=K.panel;g.fill();g.lineWidth=clamp(r*.45,1.5,3.5);g.strokeStyle=s.lines.length>1?K.ink:s.lines[0].c;g.stroke()}
+ // names: nearest first, bigger when close to you
+ // leader lines to tags, and ties from pushed-apart markers to their true spot
+ g.lineCap='round';
+ for(const [x0,y0,x1,y1,c] of LY.tethers){g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.lineWidth=2;g.strokeStyle=rgba(c,.8);g.stroke();g.beginPath();g.arc(x0,y0,3.5,0,7);g.fillStyle=c;g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke()}
+ for(const [x0,y0,x1,y1] of LY.leaders){g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.lineWidth=1.5;g.strokeStyle=K.ink;g.globalAlpha=.45;g.stroke();g.globalAlpha=1}
+ placed=LY.boxes.map(b=>b.slice());
+ const pins=[];
+ for(const {s,p,d} of sp)if(named.has(s.name)){const fs=fsBy(d,21,12),on=pins.find(o=>Math.abs(o.p.x-p.x)<o.z/2+4&&Math.abs(o.p.y-p.y)<o.z/2+4),cx=on?on.p.x:p.x,off=on?on.z/2+6:clamp(20*p.k,3.5,9)+5,wt=fs>16?'800':'600';
+  const py=on?on.p.y:p.y,dn=py+off+fs*.7,upy=py-off-fs*.7;
+  [[cx+off,p.y,'left'],[cx-off,p.y,'right'],[cx,dn],[cx-off+4,dn,'left'],[cx+off-4,dn,'right'],[cx,upy],[cx-off+4,upy,'left']].some(([x,y,al])=>label(s.name,x,y,fs,0,K.ink,wt,al))}
+ // at most 3 place names: the river and the districts nearest you
+ let n=0;const riv=[];for(let i=0;i<RIVC.length-1;i++)for(let f=0;f<1;f+=.34)riv.push({x:RIVC[i][0]+(RIVC[i+1][0]-RIVC[i][0])*f,y:RIVC[i][1]+(RIVC[i+1][1]-RIVC[i][1])*f});riv.sort((a,b)=>dist(a)-dist(b));
+ for(const r of riv.slice(0,14)){const p=proj(C,r.x,r.y);if(!p.b&&label('Göta älv',p.x,p.y,fsBy(dist(r),18,13),0,K.wink,'italic 600')){n++;break}}
+ for(const a of [...AREAS].sort((a,b)=>dist(a)-dist(b))){if(n>=3)break;const p=proj(C,a.x,a.y);if(!p.b&&label(a.n,p.x,p.y,fsBy(dist(a),18,13),0,K.mute,'italic 600'))n++}
+ if(C.st>.01){const hy=C.Y0-C.f*C.ct/C.st;if(hy>0){g.fillStyle=K.sky;g.fillRect(0,0,W,hy)}}
+}
+
+/* ---------- overlay ---------- */
+const mk=$('#mk'),ed=$('#ed'),me=$('.me');
+let marks=[],moved=false,sel=null;
+function pinEl(s,z,L){const w=el('span','pin');w.style.setProperty('--z',z+'px');w.style.setProperty('--c',col(s.vehicle));w.style.setProperty('--tc',tcol(s.vehicle));
+ let a=null;if(s.h!=null){a=document.createElementNS('http://www.w3.org/2000/svg','svg');a.setAttribute('viewBox','-50 -50 100 100');a.setAttribute('class','arw');
+  a.innerHTML='<path d="M-5.5 44 L-5.5 -22 L-19 -22 L0 -49 L19 -22 L5.5 -22 L5.5 44 Z" fill="var(--c)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M-5.5 44 L-12 49 L-12 36 L-5.5 31 M5.5 44 L12 49 L12 36 L5.5 31" fill="var(--c)" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>'}
+ const t=el('span','tear'),x=el('span','txt');if(s.foot){const f=document.createElementNS('http://www.w3.org/2000/svg','svg');f.setAttribute('viewBox','0 0 24 24');f.setAttribute('class','who');f.innerHTML='<circle cx="12" cy="4.6" r="3"/><path d="M12 8.6c-2.4 0-4.3 1.7-4.3 3.9v4.4h2.3V23h4v-6.1h2.3v-4.4c0-2.2-1.9-3.9-4.3-3.9z"/>';x.append(f)}else x.append(el('b',null,s.vehicle||'?'));w.append(el('span','gd'));if(a)w.append(a);w.append(t,x);if(L)w.append(el('span','t',L));return{w,t:a}}
+const tagTxt=s=>s.foot&&s.stop?s.stop:({between:`→ ${s.next}`,toward:`→ ${s.stop}`,stop:s.stop,area:`in ${s.area}`,line:'on the line'})[s.kind]||'';
+function build(){
+ const act=active().sort((a,b)=>a.seenAt-b.seenAt);
+ mk.replaceChildren();ed.replaceChildren();
+ marks=act.map((s,i)=>{
+  const a=age(s),z=size(a),L=lab(a),open=()=>{if(!moved)openCard(s)};
+  const m=el('button','mk'),pe=pinEl(s,z,'');m.style.zIndex=10+i;m.style.setProperty('--z',z+'px');m.append(pe.w);
+  m.setAttribute('aria-label',`${title(s)}, ${where(s)}, seen ${L==='now'?'just now':L+' ago'}`);m.onclick=open;
+  const c=el('button','tag');c.style.setProperty('--c',col(s.vehicle));c.tabIndex=-1;c.setAttribute('aria-hidden','true');
+  const tx=tagTxt(s);if(tx)c.append(el('b',null,tx));c.append(el('i',null,L));c.onclick=open;
+  const e=el('button','edge');e.style.setProperty('--c',col(s.vehicle));e.style.setProperty('--tc',tcol(s.vehicle));e.style.zIndex=10+i;
+  const ar=el('span','ar');ar.append(el('i'));
+  e.append(ar,pinEl({...s,h:null},28,L).w);
+  e.setAttribute('aria-label',`${title(s)}, off screen. Show it`);
+  e.onclick=()=>{if(!moved)panTo(s)};
+  mk.append(c,m);ed.append(e);
+  const k={s,m,c,e,ar,tear:pe.t,z,zi:10+i,cw:c.offsetWidth,ch:c.offsetHeight,cw2:(c.querySelector('i').offsetWidth||28)+18,prev:null};
+  return k;
+ });
+ $('#empty').hidden=act.length>0;dirty=true;
+}
+/* Layout, every frame. Markers never overlap: when they would, they push apart and a thin line ties each to its true spot.
+   Each marker gets a tag (stop · age) in the first free spot around it, nearest first; tags never overlap markers, tags,
+   buttons or you. With no room, the tag shrinks to the age; with still none, it waits until you zoom in. */
+const ANG=[90,270,180,0,135,45,225,315];
+function layout(C){
+ const u=proj(C,U.x,U.y),cx=W/2,cy=C.Y0,Lx=44,Rx=W-44,Ty=Math.min(cy-40,160),By=Math.max(cy+40,Ht-130);
+ const boxes=[[W-76,0,W,136],[AD.left-6,AD.top-6,AD.right+6,Ht]];if(!$('#recenter').hidden)boxes.push([0,AD.top-72,84,AD.top]);if(!u.b&&U.fix)boxes.push([u.x-16,u.y-16,u.x+16,u.y+16]);
+ const vis=[],tethers=[],leaders=[];
+ for(const k of marks){const p=proj(C,k.s.x,k.s.y);k.p=p;k.out=p.b||p.x<24||p.x>W-24||p.y<110||p.y>Ht-20;
+  if(k.out){const dx=p.b?p.rx:p.x-cx,dy=p.b?Math.abs(p.ry)+1:p.y-cy;let t=Infinity;
+   if(dx>0)t=Math.min(t,(Rx-cx)/dx);if(dx<0)t=Math.min(t,(Lx-cx)/dx);if(dy>0)t=Math.min(t,(By-cy)/dy);if(dy<0)t=Math.min(t,(Ty-cy)/dy);
+   k.ex=cx+dx*t;k.ey=cy+dy*t;k.ea=Math.atan2(dy,dx)*180/Math.PI+90;k.side=Math.abs(k.ex-Lx)<1?'L':Math.abs(k.ex-Rx)<1?'R':Math.abs(k.ey-Ty)<1?'T':'B';continue}
+  k.th=null;if(k.s.h!=null){const h=rad(k.s.h),q=proj(C,k.s.x+Math.sin(h)*40,k.s.y-Math.cos(h)*40);k.th=Math.atan2(q.x-p.x,-(q.y-p.y))*180/Math.PI}
+  k.r=k.th!=null?k.z*1.05+2:k.z/2+4;k.x=p.x;k.y=p.y;vis.push(k)}
+ // off-screen badges: spread out along their edge so they never stack
+ const E=marks.filter(k=>k.out);
+ for(let it=0;it<30;it++){let any=0;for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){const a=E[i],b=E[j];let dx=b.ex-a.ex,dy=b.ey-a.ey,d=Math.hypot(dx,dy);if(d>=50)continue;any=1;
+   if(d<.5){dx=a.side==='L'||a.side==='R'?0:1;dy=1-dx;d=1}const q=(50-d)/2+.5;a.ex-=dx/d*q;a.ey-=dy/d*q;b.ex+=dx/d*q;b.ey+=dy/d*q}
+  for(const k of E){if(k.side==='L')k.ex=Lx;if(k.side==='R')k.ex=Rx;if(k.side==='T')k.ey=Ty;if(k.side==='B')k.ey=By;k.ex=clamp(k.ex,Lx,k.side==='B'?W-120:Rx);k.ey=clamp(k.ey,Ty,By)}if(!any)break}
+ // an edge still too crowded collapses into one "+N more" badge
+ more={};for(const sd of 'LRTB'){const G=E.filter(k=>k.side===sd);let crowd=false;for(let i=0;i<G.length&&!crowd;i++)for(let j=i+1;j<G.length;j++)if(Math.hypot(G[i].ex-G[j].ex,G[i].ey-G[j].ey)<44){crowd=true;break}
+  for(const k of G)k.hid=crowd;if(crowd){const x=G.reduce((a,k)=>a+k.ex,0)/G.length,y=G.reduce((a,k)=>a+k.ey,0)/G.length;more[sd]={x:sd==='B'?Math.min(x,W-150):x,y,n:G.length};boxes.push([x-50,y-20,x+50,y+20])}}
+ for(const k of E)if(!k.hid)boxes.push([k.ex-24,k.ey-24,k.ex+24,k.ey+38]);
+ const isSel=k=>sel&&sel.id===k.s.id,fixed=Object.values(more).map(m=>({x:m.x,y:m.y,r:46})).concat(marks.filter(k=>k.out&&!k.hid).map(k=>({x:k.ex,y:k.ey+6,r:26})));if(!u.b&&U.fix)fixed.push({x:u.x,y:u.y,r:14});fixed.push({x:W-36,y:36,r:30},{x:W-36,y:96,r:30});for(let x=AD.left+20;x<AD.right;x+=34)fixed.push({x,y:AD.top+30,r:26});if(!$('#recenter').hidden)fixed.push({x:40,y:AD.top-36,r:34});
+ for(let it=0;it<24;it++){let any=0;
+  for(let i=0;i<vis.length;i++)for(let j=i+1;j<vis.length;j++){const a=vis[i],b=vis[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const m=a.r+b.r+2;if(d>=m)continue;any=1;
+   if(d<.5){const t=(i*7+j)*2.4;dx=Math.cos(t);dy=Math.sin(t);d=1}const push=m-d+.5,wa=isSel(a)?0:isSel(b)?1:.5,wb=1-wa;
+   a.x-=dx/d*push*wa;a.y-=dy/d*push*wa;b.x+=dx/d*push*wb;b.y+=dy/d*push*wb}
+  for(const f of fixed)for(const k of vis){let dx=k.x-f.x,dy=k.y-f.y,d=Math.hypot(dx,dy);const m=k.r+f.r;if(d<m){any=1;if(d<.5){dx=0;dy=1;d=1}k.x+=dx/d*(m-d+.5);k.y+=dy/d*(m-d+.5)}} // keep clear of you and of the edge badges
+  for(const k of vis){k.x=clamp(k.x,k.r,W-k.r);k.y=clamp(k.y,70+k.r,AD.top-4-k.r)}if(!any)break}
+ for(const k of vis){if(Math.hypot(k.x-k.p.x,k.y-k.p.y)>4)tethers.push([k.p.x,k.p.y,k.x,k.y,col(k.s.vehicle)]);k.box=[k.x-k.r,k.y-k.r,k.x+k.r,k.y+k.r];boxes.push(k.box)}
+ const hit=(b,own)=>b[0]<4||b[2]>W-4||b[1]<66||b[3]>AD.top-2||boxes.some(o=>o!==own&&b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
+ const order=[...vis].sort((a,b)=>(isSel(b)-isSel(a))||b.s.seenAt-a.s.seenAt);
+ for(const k of order){k.cb=null;const tries=[];
+  if(k.prev)tries.push(k.prev);
+  for(const cmp of [0,1])for(const ring of [0,1,2])for(const a of ANG)tries.push({cmp,ring,a});
+  for(const t of tries){if(t.cmp===0&&!k.cw)continue;
+   if(k.th!=null&&t.ring===0){const d=Math.abs(((t.a-k.th)%180+270)%180-90);if(d<50)continue} // keep clear of the arrow's head and tail
+   const w=t.cmp?k.cw2:k.cw,hh=k.ch||22,sn=Math.sin(rad(t.a)),cs=-Math.cos(rad(t.a)),dd=t.ring===0?k.z/2+5:k.r+[0,12,44][t.ring];
+   const ax=k.x+sn*dd,ay=k.y+cs*dd,bx=ax-w/2+sn*w/2,by=ay-hh/2+cs*hh/2,b=[bx,by,bx+w,by+hh];
+   if(hit(b,k.box))continue;k.cb=b;k.prev=t;boxes.push(b);if(t.ring>0)leaders.push([k.x+sn*k.z/2,k.y+cs*k.z/2,ax,ay]);break}
+  if(!k.cb)k.prev=null}
+ return{boxes,tethers,leaders}
+}
+function render(){
+ const C=cam(V),LY=layout(C);draw(C,LY);
+ $('#haze').style.opacity=(V.t/TILT).toFixed(2);
+ const u=proj(C,U.x,U.y);me.hidden=!U.fix;me.style.transform=`translate(${u.x}px,${u.b?-99:u.y}px)`;
+ for(const k of marks){const s=isSel(k);
+  k.m.style.display=k.out?'none':'';k.e.style.display=k.out&&!k.hid?'':'none';k.m.style.zIndex=s?500:k.zi;
+  k.c.style.display=!k.out&&k.cb?'':'none';
+  if(k.out){k.e.style.transform=`translate(${k.ex}px,${k.ey}px) translate(-50%,-50%)`;k.ar.style.transform=`rotate(${k.ea}deg)`;continue}
+  k.m.style.transform=`translate(${k.x}px,${k.y}px) translate(-50%,-50%)`;if(k.th!=null)k.tear.style.transform=`rotate(${k.th}deg)`;
+  if(k.cb){k.c.style.transform=`translate(${k.cb[0]}px,${k.cb[1]}px)`;k.c.classList.toggle('cmp',k.prev&&k.prev.cmp===1);k.c.classList.toggle('sel',s);k.c.style.zIndex=s?499:5}
+ }
+ for(const sd of 'LRTB'){const b=MORE[sd],m=more[sd];b.hidden=!m;if(m){b.querySelector('b').textContent='+'+m.n;b.style.transform=`translate(${m.x}px,${m.y}px) translate(-50%,-50%)`}}
+ $('#needle').style.transform=`rotate(${V.r}deg)`;
+}
+let more={};const MORE={};
+for(const [sd,a] of [['L',270],['R',90],['T',0],['B',180]]){const b=el('button','more');b.hidden=true;const ar=el('span','ar');ar.append(el('i'));ar.style.transform=`rotate(${a}deg)`;
+ b.append(ar,el('b'),el('span',null,' more'));b.setAttribute('aria-label','More sightings off screen. Show them all');b.onclick=()=>{if(!moved){hideAll();refit()}};MORE[sd]=b;$('#ov').append(b)}
+const isSel=k=>sel&&sel.id===k.s.id;
+function fit(){
+ const m=Math.min(W,Ht)/2,mx=m/300,mn=m/4200,pts=active().filter(q=>dist(q)<2500); // farther sightings stay as edge badges
+ if(!pts.length)return mx;
+ const v={cx:U.x,cy:U.y,r:T.r,t:T.t,s:mx};
+ const ok=s=>{v.s=s;const C=cam(v);for(const q of pts){const p=proj(C,q.x,q.y);if(p.b||p.x<56||p.x>W-56||p.y<150||p.y>AD.top-50)return false}return true};
+ if(ok(mx))return mx;if(!ok(mn))return mn;
+ let lo=Math.log(mn),hi=Math.log(mx);for(let i=0;i<14;i++){const c=(lo+hi)/2;ok(Math.exp(c))?lo=c:hi=c}return Math.exp(lo);
+}
+function frame(){
+ T.r=northUp||!hasH?0:-H;if(auto){T.cx=U.x;T.cy=U.y;T.s=fit()}
+ const f=reduce?1:.16,dr=((T.r-V.r)%360+540)%360-180;
+ if(Math.abs(dr)>.05||Math.abs(T.s/V.s-1)>.001||Math.abs(T.cx-V.cx)>.3||Math.abs(T.cy-V.cy)>.3||Math.abs(T.t-V.t)>.05||Math.abs(T.y-V.y)>.5){
+  V.r+=dr*f;V.cx+=(T.cx-V.cx)*f;V.cy+=(T.cy-V.cy)*f;V.s*=(T.s/V.s)**f;V.t+=(T.t-V.t)*f;V.y+=(T.y-V.y)*f;dirty=true}
+ if(dirty){dirty=false;render()}
+ requestAnimationFrame(frame);
+}
+
+/* ---------- gestures ---------- */
+const map=$('#map');
+const clampS=s=>{const m=Math.min(W,Ht)/2;return clamp(s,m/6000,m/70)};
+function manual(){focus=false;T.y=V.y;if(auto){auto=false;T.cx=V.cx;T.cy=V.cy;T.s=V.s}$('#recenter').hidden=false}
+function sync(){V.cx=clamp(V.cx,BX[0],BX[1]);V.cy=clamp(V.cy,BY[0],BY[1]);T.cx=V.cx;T.cy=V.cy;T.s=V.s;dirty=true}
+function drag(a,b){const C=cam(V),p=unproj(C,a.x,a.y),q=unproj(C,b.x,b.y);let dx=q.x-p.x,dy=q.y-p.y;const L=Math.hypot(dx,dy),mx=80/V.s;if(L>mx){dx*=mx/L;dy*=mx/L}V.cx-=dx;V.cy-=dy;sync()}
+function zoomAt(sx,sy,f){const w=unproj(cam(V),sx,sy);V.s=clampS(V.s*f);const w2=unproj(cam(V),sx,sy);V.cx+=w.x-w2.x;V.cy+=w.y-w2.y;sync()}
+function panTo(s){manual();T.cx=s.x;T.cy=s.y;T.s=Math.max(V.s,Math.min(W,Ht)/2/600)}
+const pts=new Map();let start=null;
+map.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1){moved=false;start={x:e.clientX,y:e.clientY}}});
+map.addEventListener('pointermove',e=>{
+ const prev=pts.get(e.pointerId);if(!prev)return;const cur={x:e.clientX,y:e.clientY};
+ if(pts.size===1){if(!moved&&Math.hypot(cur.x-start.x,cur.y-start.y)>7){moved=true;manual();try{map.setPointerCapture(e.pointerId)}catch(_){}}if(moved)drag(prev,cur)}
+ else if(pts.size===2){const o=[...pts.entries()].find(([id])=>id!==e.pointerId)[1],d0=Math.hypot(prev.x-o.x,prev.y-o.y),d1=Math.hypot(cur.x-o.x,cur.y-o.y);moved=true;manual();if(d0>0)zoomAt((cur.x+o.x)/2,(cur.y+o.y)/2,d1/d0)}
+ pts.set(e.pointerId,cur);
+});
+const up=e=>{if(!moved&&pts.size===1&&!$('#card').hidden&&!e.target.closest('.mk,.edge'))hideAll();pts.delete(e.pointerId);if(!pts.size&&moved)setTimeout(()=>{moved=false},0)};
+map.addEventListener('pointerup',up);map.addEventListener('pointercancel',up);
+map.addEventListener('wheel',e=>{e.preventDefault();manual();zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*.0015))},{passive:false});
+addEventListener('resize',resize);
+
+/* ---------- sheets ---------- */
+function show(id){$(id).hidden=false;dirty=true}
+function hideAll(){$('#card').hidden=true;sel=null;dirty=true;if(focus){focus=false;auto=true}T.y=0}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=hideAll);
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2200)}
+const nearStop=()=>STOPS.reduce((a,b)=>dist(b)<dist(a)?b:a);
+const MAXR=5; // Catchers ride at most 5 stops
+function posOn(s,seq){return s.kind==='between'?seq.indexOf(s.next)-(1-(s.f??.62)):s.kind==='stop'?seq.indexOf(s.stop):-1}
+const tAt=(t,p)=>{const i=Math.floor(p),f=p-i;return f?t[i]+(t[i+1]-t[i])*f:t[i]};
+function ways(s){ // the directions this sighting could be riding (or board, if on foot), with where it is on each
+ const L0=LM[s.vehicle];let Ls;
+ if(s.foot){if(s.kind!=='stop')return[];Ls=L0&&L0.s.includes(s.stop)?[L0]:LINES.filter(l=>l.s.includes(s.stop))}
+ else{if(!L0||!['between','stop'].includes(s.kind))return[];Ls=[L0]}
+ const out=[];
+ for(const L of Ls){const first=L.s[0],last=L.s[L.s.length-1];
+  const d1=!s.foot&&s.dir?s.dir:s.to?dirFor(L,s.to,L.s.indexOf(s.stop)):null;
+  const ds=d1?[d1]:s.kind==='stop'?[last,first]:[];
+  for(const d of ds){const seq=dirSeq(L,d),p=posOn(s,seq);if(p<0)continue;const e=Math.min(seq.length-1,Math.floor(p)+MAXR);if(e>p)out.push({L,d,seq,p,last:e,t:sched(L,d)})}}
+ return out}
+function reach(s){ // the stretch of line they can still be on: from the sighting up to the 5th stop
+ const ws=ways(s);if(!ws.length)return null;
+ const runs=ws.map(w=>{const ix=Object.fromEntries(w.L.s.map((n,i)=>[n,w.L.pts[i]]));return{L:w.L,pts:[[s.x,s.y],...w.seq.slice(Math.ceil(w.p+.001),w.last+1).map(n=>ix[n])]}});
+ return{runs,stops:ws.flatMap(w=>w.seq.slice(Math.ceil(w.p+.001),w.last+1)),ends:ws.map(w=>w.seq[w.last])}}
+const mins=(a,b)=>{const x=Math.max(1,Math.round(a/60)),y=Math.max(x,Math.round(b/60));return x===y?`in about ${x} min`:`in ${x}–${y} min`};
+const myOn=L=>{const m=L.s.map(n=>({n,d:dist({x:ST[n][0],y:ST[n][1]})})).reduce((a,b)=>b.d<a.d?b:a);return m.d>1200?null:m};
+const vname=L=>`${L.type.toLowerCase()} ${L.ref}`;
+function footStatus(s){
+ if(s.kind!=='stop')return null;if(nearStop().name===s.stop)return{t:'At your stop'};
+ const ag=age(s)*60,ws=ways(s);let b=null;
+ for(const w of ws){const my=myOn(w.L);if(!my)continue;const j=w.seq.indexOf(my.n);if(j<=w.p||j>w.last)continue;
+  const e=(tAt(w.t,j)-tAt(w.t,w.p))*.85-30-ag;if(!b||e<b.e)b={e,L:w.L}}
+ if(!b)return ws.some(w=>myOn(w.L))?{t:'Can’t reach your stop on one ride',q:`(more than ${MAXR} stops away)`}:null;
+ return b.e<=0?{t:'Could already be at your stop',q:`(if they took ${vname(b.L)})`}:{t:`Could reach your stop in ${Math.max(1,Math.round(b.e/60))} min at the earliest`,q:`(on ${vname(b.L)}, if they board right away)`}}
+function status(s){ // {t: short status, q: small qualifier}
+ if(!U.fix)return null;if(s.foot)return footStatus(s);
+ const ws=ways(s);if(!ws.length)return null;const L=ws[0].L,ag=age(s)*60;
+ const my=myOn(L);if(!my)return{t:`Line ${L.ref} doesn’t stop near you`};
+ const yours=my.n===nearStop().name?'your stop':my.n;
+ const off=w=>ag>(tAt(w.t,w.last)-tAt(w.t,w.p))*1.15+60;
+ if(ws.every(off)){const end=ws.every(w=>w.last===w.seq.length-1);return{t:`Off the ${L.type==='Bus'?'bus':'tram'} by now`,q:end?'(end of the line)':`(${MAXR} stops at most)`}}
+ const res=ws.filter(w=>!off(w)).map(w=>{const j=w.seq.indexOf(my.n);
+  if(j<w.p)return{k:3,t:`Passed ${yours}`};
+  if(j>w.last)return{k:4,t:`Can’t reach ${yours} on this ride`,q:`(${my.n} is more than ${MAXR} stops away)`};
+  const eta=tAt(w.t,j)-tAt(w.t,w.p);if(eta<=0)return{k:0,t:`At ${yours}`};
+  const lo=eta*.85-30-ag,hi=eta*1.25+60-ag;
+  if(hi<0)return{k:3,t:`Passed ${yours}`};
+  return{k:lo<=0?0:1,t:`Coming toward ${yours} · ${lo<=0?'about now':mins(lo,hi)}`}}).sort((a,b)=>a.k-b.k);
+ const r=res[0];if(!r)return null;
+ if(!s.dir&&r.k<3)r.t=r.t.replace('Coming toward','Could reach')+' if heading your way';
+ if(r.k<=3&&!r.q)r.q='(assuming they haven’t jumped off)';return r;
+}
+const conf=a=>a<.5?'very high':a<1?'high':a<2?'medium':a<3?'low':'very low';
+let focus=false;
+function openCard(s){sel=s;dirty=true;if(auto||focus){focus=true;auto=false;T.cx=s.x;T.cy=s.y;T.y=Ht*.24}
+ const a=age(s),v=$('#cvb');v.replaceChildren(pinEl({...s,h:null},56,'').w);
+ $('#cp').textContent=title(s);$('#cw').textContent=where(s);
+
+ const st=status(s);$('#cs').hidden=!st;if(st)$('#cs').innerHTML=esc(st.t)+(st.q?` <small>${esc(st.q)}</small>`:'');
+ $('#cc').textContent=`Confidence ${conf(a)} · ${U.fix?`${fmtD(dist(s))} away, ${rel(s)} · `:''}seen ${a<1?'just now':Math.floor(a)+' min ago'} (${hhmm(s.seenAt)})`;
+ $('#cr').textContent='“'+s.raw+'”';$('#cr').hidden=!s.raw;show('#card');
+}
+
+/* ---------- map buttons ---------- */
+$('#compass').onclick=()=>{askCompass();if(!hasH){setTimeout(()=>{if(!hasH)toast('No compass here: north stays up')},1200);return}northUp=!northUp;compassUI();toast(northUp?'North up':'Map turns with you')};
+$('#dim').onclick=()=>{const flat=T.t>0;T.t=flat?0:TILT;$('#dim').textContent=flat?'3D':'2D';$('#dim').setAttribute('aria-label',flat?'Show 3D map':'Show flat 2D map')};
+function refit(){auto=true;$('#recenter').hidden=true}
+$('#recenter').onclick=refit;
+
+
+/* ---------- your position and compass ---------- */
+function relocated(){if(setRecords(recs))build();dirty=true}
+function onPos(p){const [x,y]=P(p.coords.latitude,p.coords.longitude);
+ if(x<BX[0]||x>BX[1]||y<BY[0]||y>BY[1]){if(U.fix){U.fix=false;U.x=U.x0;U.y=U.y0;relocated()}return} // outside the map: show the city centre
+ U.x=x;U.y=y;U.fix=true;relocated()}
+function onPosErr(e){if(e.code===1&&!U.fix)toast('Location is off: showing the city centre')}
+if(navigator.geolocation)navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+function onOri(e){let h=e.webkitCompassHeading!=null?e.webkitCompassHeading:e.absolute&&e.alpha!=null?360-e.alpha:null;if(h==null||isNaN(h))return;
+ h=(h+(screen.orientation?screen.orientation.angle:window.orientation||0)+360)%360;H=h;if(!hasH){hasH=true;compassUI()}dirty=true}
+addEventListener('ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation',onOri);
+let asked=false;function askCompass(){if(asked)return;asked=true;const D=window.DeviceOrientationEvent;if(D&&typeof D.requestPermission==='function')D.requestPermission().catch(()=>{})} // iPhone asks on a tap
+map.addEventListener('click',askCompass,{once:true});
+function compassUI(){const on=hasH&&!northUp;$('#compass').setAttribute('aria-pressed',!on);$('#compass').setAttribute('aria-label',on?'Map turns with you. Tap for north up':'North up. Tap to turn the map with you')}
+addEventListener('keydown',e=>{if(e.key==='Escape')hideAll()});
+
+/* ---------- sightings feed ---------- */
+async function pull(){try{if(setRecords(await API.list()))build()}catch(e){}}
+API.onChange(pull);
+
+/* ---------- start ---------- */
+resize();compassUI();build();V.s=T.s=fit();setInterval(build,15000);setInterval(pull,5000);pull();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
