@@ -1,4 +1,4 @@
-/* Last Seen: shared data and message reader, used by the map and the posting page.
+/* Controlante: shared data and message reader, used by the map and the posting page.
    Classic script: its top-level names are shared with the page's own script. */
 const $=s=>document.querySelector(s);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};

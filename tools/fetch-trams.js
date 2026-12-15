@@ -1,4 +1,4 @@
-// Last Seen: pull every Göteborg tram line (and optionally city buses) out of the Västtrafik GTFS feed.
+// Controlante: pull every Göteborg tram line (and optionally city buses) out of the Västtrafik GTFS feed.
 // Run in the DevTools console on a tab open at https://opendata.samtrafiken.se/
 // Uses ONE of your monthly downloads. Paste your key below; never share it.
 (async () => {

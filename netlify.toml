@@ -5,9 +5,15 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
-# the posting page stays out of search engines
+# the posting and admin pages stay out of search engines
 [[headers]]
   for = "/r8k2xq7m/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/a3m7vq9x/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
     Referrer-Policy = "no-referrer"

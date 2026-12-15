@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<title>Controlante · admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--g:#39ff6a;--gd:#1d8a3a;--bad:#ff5a4a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:#000}
+body{margin:0;min-height:100dvh;background:#000;color:var(--g);font:22px/1.2 VT323,ui-monospace,Menlo,Consolas,monospace;-webkit-font-smoothing:none;text-shadow:0 0 6px rgb(57 255 106/.4);-webkit-text-size-adjust:100%;
+ padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgb(0 0 0/.25) 2px 3px);z-index:99}
+[hidden]{display:none!important}
+main,#gate{max-width:720px;margin:0 auto}
+button{font:inherit;color:inherit;background:none;border:2px solid var(--g);min-height:48px;padding:0 16px;cursor:pointer;text-shadow:inherit;touch-action:manipulation}
+button.pri{background:var(--g);color:#000;text-shadow:none}
+button.bad{border-color:var(--bad);color:var(--bad);text-shadow:none}
+button:disabled{opacity:.4}
+:focus-visible{outline:2px dashed var(--g);outline-offset:3px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+h1{margin:0;flex:1;font-size:22px;font-weight:400;letter-spacing:.12em;color:var(--gd);text-shadow:none}
+h1 b{font-weight:400;color:var(--g)}
+h2{margin:22px 0 10px;font-size:24px;font-weight:400;background:var(--g);color:#000;text-shadow:none;padding:0 8px;display:inline-block}
+label{display:block;color:var(--gd);text-shadow:none;font-size:18px;margin:8px 0 2px}
+input{width:100%;font:inherit;color:var(--g);background:#000;border:2px solid var(--gd);padding:8px 10px;border-radius:0;outline:0;-webkit-appearance:none;appearance:none}
+input:focus{border-color:var(--g)}
+.grid{display:grid;grid-template-columns:2fr 2fr 1fr;gap:0 10px}
+@media (max-width:520px){.grid{grid-template-columns:1fr 1fr}.grid .w{grid-column:1/-1}}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.msg{min-height:1.2em;margin:8px 0 0;text-transform:uppercase}.msg.bad{color:var(--bad);text-shadow:none}
+.sum{display:flex;justify-content:space-between;border:2px dashed var(--gd);padding:8px 12px;margin-top:6px;font-size:26px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.u{border:2px solid var(--g);padding:10px 12px}
+.u .top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.u .nm{font-size:28px;flex:1}
+.u .calc{font-size:24px;white-space:nowrap}
+.u .calc b{font-weight:400;font-size:30px;margin-left:6px}
+.u form{margin-top:8px;border-top:2px dashed var(--gd);padding-top:4px}
+.miss li{border-left:3px solid var(--gd);padding:2px 0 2px 10px;font-size:20px}
+.miss small{display:block;color:var(--gd);text-shadow:none;font-size:16px}
+.empty{color:var(--gd);text-shadow:none}
+</style>
+</head>
+<body>
+
+<section id="gate" hidden aria-label="Admin key">
+  <header><h1>CONTROLANTE <b>// ADMIN</b></h1></header>
+  <form id="gForm" autocomplete="off">
+    <label for="gKey">ADMIN PASSWORD</label>
+    <input id="gKey" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password">
+    <div class="row"><button class="pri" id="gGo">ENTER</button></div>
+    <p class="msg bad" id="gErr" role="alert"></p>
+  </form>
+</section>
+
+<main id="main" hidden>
+  <header><h1>CONTROLANTE <b>// ADMIN</b></h1><button id="reload" aria-label="Refresh">↻</button><button id="out">LOG OUT</button></header>
+
+  <h2>NEW RUNNER</h2>
+  <form id="newForm" autocomplete="off">
+    <div class="grid">
+      <div><label for="nName">NAME</label><input id="nName" required maxlength="60" autocomplete="off"></div>
+      <div><label for="nCode">CODE (4+ CHARACTERS)</label><input id="nCode" required minlength="4" maxlength="64" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></div>
+      <div class="w"><label for="nMult">MULTIPLIER</label><input id="nMult" type="number" inputmode="decimal" min="0" step="any" value="1" required></div>
+    </div>
+    <div class="row"><button class="pri" id="nGo">CREATE</button></div>
+    <p class="msg" id="nMsg" role="status"></p>
+  </form>
+
+  <h2>RUNNERS</h2>
+  <div class="sum"><span>ALL LISTINGS <span id="aN">0</span></span><span>TOTAL <span id="aT">0</span></span></div>
+  <p class="msg bad" id="lErr" role="alert"></p>
+  <ul id="users" aria-label="Runners"></ul>
+
+  <h2>NOT UNDERSTOOD</h2>
+  <ul class="miss" id="misses" aria-label="Messages the app could not read"></ul>
+</main>
+
+<script src="../api.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>String(Math.round(n*100)/100);
+const AK='controlante.admin';
+let key='';try{key=localStorage.getItem(AK)||''}catch(e){}
+const err=r=>(r.body&&r.body.error)||({401:'wrong password',409:'code already used',400:'check the fields',503:'set ADMIN_PASSWORD in Netlify'})[r.status]||'try again';
+
+function gate(e){$('#main').hidden=true;$('#gate').hidden=false;$('#gErr').textContent=e||'';$('#gKey').value='';setTimeout(()=>$('#gKey').focus(),30)}
+async function enter(){$('#gate').hidden=true;$('#main').hidden=false;await load()}
+$('#gForm').onsubmit=async e=>{e.preventDefault();const k=$('#gKey').value;if(!k)return;$('#gGo').disabled=true;$('#gErr').textContent='';
+ try{const r=await API.admin(k,{action:'check'});if(r.status===200){key=k;try{localStorage.setItem(AK,k)}catch(e){}enter()}else $('#gErr').textContent=err(r)}
+ catch(e){$('#gErr').textContent='NO CONNECTION'}
+ $('#gGo').disabled=false};
+$('#out').onclick=()=>{key='';try{localStorage.removeItem(AK)}catch(e){}gate()};
+$('#reload').onclick=load;
+
+let open=null; // the runner being edited
+async function load(){
+ let r;try{r=await API.admin(key)}catch(e){$('#lErr').textContent='NO CONNECTION';return}
+ if(r.status===401){try{localStorage.removeItem(AK)}catch(e){}gate('WRONG PASSWORD');return}
+ if(r.status!==200){$('#lErr').textContent=err(r);return}
+ $('#lErr').textContent='';
+ const us=r.body.users||[];
+ $('#aN').textContent=us.reduce((a,u)=>a+u.posts,0);$('#aT').textContent=fmt(us.reduce((a,u)=>a+u.total,0));
+ $('#users').innerHTML=us.length?us.map(u=>`<li class="u" data-id="${esc(u.id)}">
+  <div class="top"><span class="nm">${esc(u.name)}</span><span class="calc">${u.posts} × ${fmt(u.mult)} =<b>${fmt(u.total)}</b></span><button data-edit>EDIT</button></div>
+  ${open===u.id?`<form data-form autocomplete="off"><div class="grid">
+   <div><label>NAME</label><input name="name" value="${esc(u.name)}" maxlength="60" required></div>
+   <div><label>NEW CODE (BLANK = KEEP)</label><input name="code" minlength="4" maxlength="64" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></div>
+   <div class="w"><label>MULTIPLIER</label><input name="mult" type="number" inputmode="decimal" min="0" step="any" value="${u.mult}" required></div></div>
+   <div class="row"><button class="pri">SAVE</button><button type="button" data-cancel>CANCEL</button><button type="button" class="bad" data-del>DELETE</button></div>
+   <p class="msg" data-msg role="status"></p></form>`:''}</li>`).join(''):'<li class="empty">NO RUNNERS YET</li>';
+ const ms=r.body.misses||[];
+ $('#misses').innerHTML=ms.length?ms.map(m=>`<li>${esc(m.raw)}<small>${esc(m.by||'')} · ${new Date(m.t).toLocaleString([],{hour12:false,month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</small></li>`).join(''):'<li class="empty">NONE</li>';
+}
+
+$('#users').addEventListener('click',async e=>{
+ const li=e.target.closest('[data-id]');if(!li)return;const id=li.dataset.id;
+ if(e.target.matches('[data-edit]')){open=open===id?null:id;await load();if(open)document.querySelector(`[data-id="${CSS.escape(id)}"] input`)?.focus();return}
+ if(e.target.matches('[data-cancel]')){open=null;load();return}
+ if(e.target.matches('[data-del]')){const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='TAP AGAIN TO DELETE';return}
+  const r=await API.admin(key,{action:'delete',id});if(r.status===200){open=null;load()}else li.querySelector('[data-msg]').textContent=err(r)}});
+$('#users').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,id=f.closest('[data-id]').dataset.id,m=f.querySelector('[data-msg]');
+ const body={action:'update',id,name:f.name.value,mult:f.mult.value};if(f.code.value.trim())body.code=f.code.value;
+ const r=await API.admin(key,body);if(r.status===200){open=null;load()}else{m.textContent=err(r);m.classList.add('bad')}});
+
+$('#newForm').onsubmit=async e=>{e.preventDefault();const m=$('#nMsg');m.classList.remove('bad');
+ const r=await API.admin(key,{action:'create',name:$('#nName').value,code:$('#nCode').value,mult:$('#nMult').value});
+ if(r.status===201){m.textContent=`CREATED ${$('#nName').value}`;$('#nName').value=$('#nCode').value='';$('#nMult').value=1;load()}
+ else{m.textContent=err(r);m.classList.add('bad')}};
+
+setInterval(()=>{if(key&&!open&&!$('#main').hidden)load()},20000);
+if(key)enter();else gate();
+}
+</script>
+</body>
+</html>

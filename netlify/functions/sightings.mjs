@@ -1,85 +1,64 @@
-// Last Seen: the shared sightings, stored in Netlify Blobs.
+// Controlante: the shared sightings, stored in Netlify Blobs.
 //
-// GET  /api/sightings          → { sightings: [{ id, raw, seenAt, postedAt }] } posted in the last 20 minutes
-// POST /api/sightings          header x-post-key: <POST_PASSWORD>
-//      { check: true }          → 200 if the key is right (the posting page's key screen)
-//      { raw, seenAt }          → 201 posted · 409 the same text was posted in the last 24 hours · 400 bad text
-//      { raw, miss: true }      → 200 kept for tuning the message reader; never shown on the map
-// Any wrong key                 → 401
-//
-// The key is the POST_PASSWORD environment variable (Netlify: Site configuration → Environment variables).
-// Until it is set, the key is "password".
-import { getStore } from "@netlify/blobs";
-import { createHash, timingSafeEqual } from "node:crypto";
+// GET  /api/sightings        → { sightings: [{ id, raw, seenAt, postedAt }] } posted in the last 20 minutes (public)
+// POST /api/sightings        header x-user-code: the runner's code, set by the admin
+//      { me: true }          → 200 { name, posts, mult, total }  (also how the posting page checks a code)
+//      { raw, seenAt }       → 201 posted · 409 same text posted in the last 24 hours · 400 bad text
+//      { raw, miss: true }   → 200 kept for tuning the message reader; never shown on the map
+// Unknown code               → 401
+import { DAY, store, json, sameText, sha, pad, newId, countPosts, points, userByCode } from "../lib/common.mjs";
 
-const DAY = 864e5, SHOW = 20 * 60e3, MAX = 500;
-
-const json = (status, body) =>
-  new Response(JSON.stringify(body ?? {}), {
-    status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
-  });
-
-// the same message twice: compare letters and digits only (å→a, ö→o, case and punctuation ignored)
-const same = (s) =>
-  String(s).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-
-const keyOk = (got) => {
-  const want = (globalThis.Netlify?.env.get("POST_PASSWORD") ?? process.env.POST_PASSWORD) || "password";
-  const a = Buffer.from(String(got || "")), b = Buffer.from(want);
-  return a.length === b.length && timingSafeEqual(a, b);
-};
-
-// keys sort by time: s/<postedAt>-<id>
-const pad = (t) => String(t).padStart(15, "0");
+const SHOW = 20 * 60e3, MAX = 500;
 
 export default async (req) => {
-  const store = getStore({ name: "sightings", consistency: "strong" });
+  const s = store();
   const t = Date.now();
 
   if (req.method === "GET") {
-    const { blobs } = await store.list({ prefix: "s/" });
+    const { blobs } = await s.list({ prefix: "s/" });
     const recent = blobs.filter((b) => t - Number(b.key.slice(2, 17)) < SHOW);
-    const rows = await Promise.all(recent.map((b) => store.get(b.key, { type: "json" })));
-    return json(200, { sightings: rows.filter(Boolean) });
+    const rows = (await Promise.all(recent.map((b) => s.get(b.key, { type: "json" })))).filter(Boolean);
+    return json(200, { sightings: rows.map(({ id, raw, seenAt, postedAt }) => ({ id, raw, seenAt, postedAt })) });
   }
-
   if (req.method !== "POST") return json(405, { error: "method" });
-  if (!keyOk(req.headers.get("x-post-key"))) return json(401, { error: "key" });
+
+  const user = await userByCode(s, req.headers.get("x-user-code"));
+  if (!user) return json(401, { error: "code" });
 
   let body;
   try { body = await req.json(); } catch { return json(400, { error: "json" }); }
-  if (body.check) return json(200, { ok: true });
+  if (body.me || body.check) return json(200, points(user, await countPosts(s, user.id)));
 
   const raw = String(body.raw ?? "").trim().slice(0, MAX);
   if (!raw) return json(400, { error: "empty" });
-  const id = Math.random().toString(36).slice(2, 10);
+  const id = newId();
 
   if (body.miss) {
-    await store.setJSON(`m/${pad(t)}-${id}`, { raw, t });
+    await s.setJSON(`m/${pad(t)}-${id}`, { raw, t, by: user.name });
     return json(200, { ok: true });
   }
 
   // each text only once in 24 hours: the first post claims its fingerprint
-  const fp = "d/" + createHash("sha256").update(same(raw)).digest("hex");
-  const prev = await store.get(fp, { type: "json" });
+  const fp = "d/" + sha(sameText(raw));
+  const prev = await s.get(fp, { type: "json" });
   if (prev && t - prev.t < DAY) return json(409, { error: "duplicate" });
-  if (prev) await store.delete(fp);
-  const claim = await store.setJSON(fp, { t }, { onlyIfNew: true });
+  if (prev) await s.delete(fp);
+  const claim = await s.setJSON(fp, { t }, { onlyIfNew: true });
   if (claim && claim.modified === false) return json(409, { error: "duplicate" });
 
   const seenAt = Math.max(t - 30 * 60e3, Math.min(t, Number(body.seenAt) || t));
-  const row = { id, raw, seenAt, postedAt: t };
-  await store.setJSON(`s/${pad(t)}-${id}`, row);
+  const row = { id, raw, seenAt, postedAt: t, by: user.id };
+  await s.setJSON(`s/${pad(t)}-${id}`, row);
+  await s.setJSON(`p/${user.id}/${pad(t)}-${id}`, { sid: id }); // counts toward the runner's points
 
-  // tidy up now and then: sightings and fingerprints older than a day
+  // tidy up now and then: sightings older than a day, unread messages older than 30 days
   if (Math.random() < 0.1) {
-    for (const prefix of ["s/", "m/"]) {
-      const { blobs } = await store.list({ prefix });
-      await Promise.all(blobs.filter((b) => t - Number(b.key.slice(2, 17)) > (prefix === "m/" ? 30 * DAY : DAY)).map((b) => store.delete(b.key)));
+    for (const [prefix, age] of [["s/", DAY], ["m/", 30 * DAY]]) {
+      const { blobs } = await s.list({ prefix });
+      await Promise.all(blobs.filter((b) => t - Number(b.key.slice(2, 17)) > age).map((b) => s.delete(b.key)));
     }
   }
-  return json(201, row);
+  return json(201, { id, raw, seenAt, postedAt: t, me: points(user, await countPosts(s, user.id)) });
 };
 
 export const config = { path: "/api/sightings" };
