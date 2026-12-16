@@ -16,18 +16,25 @@ The posting page:
 - The same text (ignoring case, accents and punctuation) is taken only once per 24 hours. Posts can't be deleted.
 - Only accepted posts count toward a runner's listings.
 
+## Lines
+
+- Trams 1–12 and 43 city bus lines (17–99, X5, 114, 199, 753–758): those whose stops all lie on the map and that run 20+ daytime trips each way.
+- The message reader knows Swedish and English words for at (på, vid), heading (mot, till, åt …-hållet), next (nästa), from (från) and on foot (står, väntar).
+- **mot stan** (also centrum, innerstan, city): the direction toward the city centre (Brunnsparken). A line that never comes within 2 km of the centre counts its end nearer town.
+
 ## Files
 
 ```
 public/index.html            map
 public/r8k2xq7m/index.html   posting page (runners)
 public/a3m7vq9x/index.html   admin page
-public/core.js               tram data (Västtrafik GTFS, 2026-12-14) and the message reader
+public/core.js               tram and city bus data (Västtrafik GTFS) and the message reader
 public/api.js                talks to the API; falls back to a stand-in in the browser when there is no backend
 netlify/functions/sightings.mjs   /api/sightings: the map's sightings and runners' posts
 netlify/functions/admin.mjs       /api/admin: runners and points
 netlify/lib/common.mjs            shared helpers
-tools/fetch-trams.js         browser-console script that rebuilds the line data from Trafiklab GTFS
+tools/fetch-trams.js         browser-console script that rebuilds the tram data from Trafiklab GTFS (needs a key)
+tools/build-buses.py         rebuilds the bus data from the public copy of the feed (no key); steps at its top
 ```
 
 Data lives in Netlify Blobs (store `controlante`). Runners' codes are stored only as fingerprints, so the admin can set a new code but not read an old one.

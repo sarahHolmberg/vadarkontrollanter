@@ -125,7 +125,8 @@ const riverD=(x,y)=>{const n=nearestOn(RIVC,x,y);return n.d-RIVL[n.i][2]};
 const RB=[[57.7148,11.9555,70,230],[57.7132,11.9620,60,170],[57.7088,11.9330,90,120]];
 const BASINS=RB.map(([la,lo,w,h])=>{const[x,y]=P(la,lo);return[[x-w,y-h],[x+w,y-h],[x+w,y+h],[x-w,y+h]]});
 const cross=(a,b,c,d)=>{const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));return o(a,b,c)!==o(a,b,d)&&o(c,d,a)!==o(c,d,b)};
-const BRIDGES=[];for(const l of LINES)for(let i=0;i<l.c0.length-1;i++){const a=l.c0[i],b=l.c0[i+1];for(let k=0;k<RIVC.length-1;k++)if(cross(a,b,RIVC[k],RIVC[k+1])){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);
+const TRAMS=LINES.filter(l=>l.type==='Tram'); // the base map is drawn around the tram network
+const BRIDGES=[];for(const l of TRAMS)for(let i=0;i<l.c0.length-1;i++){const a=l.c0[i],b=l.c0[i+1];for(let k=0;k<RIVC.length-1;k++)if(cross(a,b,RIVC[k],RIVC[k+1])){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);
  let lo=0,hi=1;while(lo<1&&riverD(a[0]+dx*lo,a[1]+dy*lo)>-40)lo+=.01;while(hi>0&&riverD(a[0]+dx*hi,a[1]+dy*hi)>-40)hi-=.01;lo=Math.max(0,lo-280/L);hi=Math.min(1,hi+280/L);
  BRIDGES.push([[a[0]+dx*lo,a[1]+dy*lo],[a[0]+dx*hi,a[1]+dy*hi]]);break}}
 const inPark=(x,y)=>PARKS.some(p=>((x-p.x)/(p.rx+80))**2+((y-p.y)/(p.ry+80))**2<1);
@@ -136,7 +137,7 @@ const CEN=P(57.7050,11.9660),BLD=[];
 for(let x0=BX[0];x0<BX[1];x0+=200)for(let y0=BY[0];y0<BY[1];y0+=200){
  const mx=x0+100,my=y0+100,i=x0/200,j=y0/200;
  if(riverD(mx,my)<120||inPark(mx,my)||inBasin(mx,my))continue;
- const dl=pathD(mx,my,LINES.map(l=>l.c0)),dc=Math.hypot(mx-CEN[0],my-CEN[1]);
+ const dl=pathD(mx,my,TRAMS.map(l=>l.c0)),dc=Math.hypot(mx-CEN[0],my-CEN[1]);
  if(dl<130||nearPath(mx,my,ROADS.map(r=>r.p),110))continue;
  const keep=dc<2400?1:clamp(1.2-(dl-400)/900,0,1);if(rnd(i*7+j*3)>keep)continue;
  const a=[x0+hw(x0)+10,y0+hw(y0)+10,x0+200-hw(x0+200)-10,y0+200-hw(y0+200)-10];
@@ -420,20 +421,20 @@ function posOn(s,seq){return s.kind==='between'?seq.indexOf(s.next)-(1-(s.f??.62
 const tAt=(t,p)=>{const i=Math.floor(p),f=p-i;return f?t[i]+(t[i+1]-t[i])*f:t[i]};
 function ways(s){ // the directions this sighting could be riding (or board, if on foot), with where it is on each
  const L0=LM[s.vehicle];let Ls;
- if(s.foot){if(s.kind!=='stop')return[];Ls=L0&&L0.s.includes(s.stop)?[L0]:LINES.filter(l=>l.s.includes(s.stop))}
+ if(s.foot){if(s.kind!=='stop')return[];Ls=L0&&L0.all.includes(s.stop)?[L0]:LINES.filter(l=>l.all.includes(s.stop))}
  else{if(!L0||!['between','stop'].includes(s.kind))return[];Ls=[L0]}
  const out=[];
  for(const L of Ls){const first=L.s[0],last=L.s[L.s.length-1];
-  const d1=!s.foot&&s.dir?s.dir:s.to?dirFor(L,s.to,L.s.indexOf(s.stop)):null;
+  const d1=!s.foot&&s.dir?s.dir:s.to?dirFor(L,s.to,ixOn(L,s.stop)):null;
   const ds=d1?[d1]:s.kind==='stop'?[last,first]:[];
   for(const d of ds){const seq=dirSeq(L,d),p=posOn(s,seq);if(p<0)continue;const e=Math.min(seq.length-1,Math.floor(p)+MAXR);if(e>p)out.push({L,d,seq,p,last:e,t:sched(L,d)})}}
  return out}
 function reach(s){ // the stretch of line they can still be on: from the sighting up to the 5th stop
  const ws=ways(s);if(!ws.length)return null;
- const runs=ws.map(w=>{const ix=Object.fromEntries(w.L.s.map((n,i)=>[n,w.L.pts[i]]));return{L:w.L,pts:[[s.x,s.y],...w.seq.slice(Math.ceil(w.p+.001),w.last+1).map(n=>ix[n])]}});
+ const runs=ws.map(w=>{return{L:w.L,pts:[[s.x,s.y],...w.seq.slice(Math.ceil(w.p+.001),w.last+1).map(n=>ST[n])]}});
  return{runs,stops:ws.flatMap(w=>w.seq.slice(Math.ceil(w.p+.001),w.last+1)),ends:ws.map(w=>w.seq[w.last])}}
 const mins=(a,b)=>{const x=Math.max(1,Math.round(a/60)),y=Math.max(x,Math.round(b/60));return x===y?`in about ${x} min`:`in ${x}–${y} min`};
-const myOn=L=>{const m=L.s.map(n=>({n,d:dist({x:ST[n][0],y:ST[n][1]})})).reduce((a,b)=>b.d<a.d?b:a);return m.d>1200?null:m};
+const myOn=L=>{const m=L.all.map(n=>({n,d:dist({x:ST[n][0],y:ST[n][1]})})).reduce((a,b)=>b.d<a.d?b:a);return m.d>1200?null:m};
 const vname=L=>`${L.type.toLowerCase()} ${L.ref}`;
 function footStatus(s){
  if(s.kind!=='stop')return null;if(nearStop().name===s.stop)return{t:'At your stop'};
