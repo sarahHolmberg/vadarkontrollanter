@@ -584,7 +584,10 @@ const rowsAt=name=>{const out=[];for(const S of STOPS.filter(x=>x.name===name))f
 function threat(L,k,name){
  const seq=dirSeq(L,k),j=seq.indexOf(name),t=sched(L,k);let best=null;const take=c=>{if(!best||c.k<best.k||c.k===best.k&&(c.lo??1e9)<(best.lo??1e9))best=c};
  for(const s of active()){const ag=age(s)*60;
-  if(s.foot||s.vehicle!==L.ref)continue; // Catchers on foot at the stop are shown once, above the list
+  if(s.foot){ // Catchers waiting on foot: at this stop, or at a stop further along this line, where they can get on
+   if(s.kind!=='stop'||s.vehicle&&s.vehicle!==L.ref)continue;const i=seq.indexOf(s.stop);if(i<j||i-j>12)continue;
+   take(i===j?{k:1,here:1,t:'Waiting here',w:'Now',lo:0,a:age(s)}:{k:1,t:`Waiting at ${s.stop}`,w:`${i-j} ${i-j===1?'stop':'stops'}`,lo:1e8+i,a:age(s)});continue}
+  if(s.vehicle!==L.ref)continue;
   if(s.kind==='between'||s.kind==='stop'){
    if(s.dir&&s.dir!==k)continue;const p=posOn(s,seq);if(p<0||p>j)continue;
    if(j-p>MAXR)continue; // Catchers ride 5 stops at most
@@ -634,7 +637,7 @@ function renderDep(){
  const refs=[...new Set(rows.map(r=>r.L.ref))];if(depLine!=='all'&&!refs.includes(depLine))depLine='all';
  const bad=rows.filter(r=>r.th&&r.th.k<=2),wait=active().filter(s=>s.foot&&s.kind==='stop'&&s.stop===depStop);
  const fresh=Math.min(...bad.map(r=>r.th.a),...wait.map(age));
- $('#alertBox').innerHTML=wait.length||bad.length?`<div class="alert bad" style="${redBg(fresh)}" role="alert"><ul class="pl">${wait.map(s=>`<li style="${redPill(age(s))}">Waiting here</li>`).join('')}${bad.map(r=>`<li style="${redPill(r.th.a)}">${badge(r.L)} ${esc(r.th.w)}</li>`).join('')}</ul></div>`
+ $('#alertBox').innerHTML=wait.length||bad.length?`<div class="alert bad" style="${redBg(fresh)}" role="alert"><ul class="pl">${wait.map(s=>`<li style="${redPill(age(s))}">Waiting here</li>`).join('')}${bad.filter(r=>!r.th.here).map(r=>`<li style="${redPill(r.th.a)}">${badge(r.L)} ${esc(r.th.w)}</li>`).join('')}</ul></div>`
   :rows.length?'<div class="alert ok" role="status"><div class="clr">✓ Clear</div></div>':'';
  $('#fil').innerHTML=refs.length>1?`<button data-line="all" aria-pressed="${depLine==='all'}">All</button>`+refs.map(r=>`<button data-line="${esc(r)}" aria-pressed="${depLine===r}">${esc(r)}</button>`).join(''):'';
  const shown=rows.filter(r=>depLine==='all'||r.L.ref===depLine).sort((a,b)=>(a.th?a.th.k:9)-(b.th?b.th.k:9));
