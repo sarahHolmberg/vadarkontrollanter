@@ -130,7 +130,7 @@ function parse(raw){
  if(!D.stop)D.area=after(KW.area,AN)||after(KW.at,AN);
  if(!D.stop&&!D.area&&!D.from){ // a stop or area named anywhere, without a keyword
   for(let i=0;i<w.length&&!D.stop;i++){const m=best(i,cands);if(m&&m.sc<.15&&m.name!==target)D.stop=m.name}
-  if(!D.stop)for(let i=0;i<w.length&&!D.area;i++){const m=best(i,AN);if(m&&m.sc<.15)D.area=m.name}}
+  if(!D.stop)for(let i=0;i<w.length&&!D.area;i++){const m=best(i,AN);if(m&&m.sc<.15&&!(target&&norm(target).includes(norm(m.name))))D.area=m.name}} // not the place they're heading to
  D.foot=w.some(x=>FOOT.includes(x))||(!D.v&&!!(D.stop||D.from||D.area));
  if(D.foot&&D.rel==='next')D.rel='at';
  if(D.foot&&!D.stop&&D.from)D.stop=D.from;

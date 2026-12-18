@@ -15,6 +15,7 @@ The posting page:
 - **i** copies a prompt plus the text, counts down 4 seconds and opens ChatGPT. Paste ChatGPT's one-line answer back and send it.
 - The same text (ignoring case, accents and punctuation) is taken only once per 24 hours. Posts can't be deleted.
 - Only accepted posts count toward a runner's listings.
+- Hidden quick form: type **aaa** in the box. Type the line, tap the direction, tap **ON IT** or **AT A STOP**, send. It posts a normal message such as `på 6:an mot Aprilgatan kl 14:32`. ✕ goes back to the text box.
 
 ## Lines
 
