@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#13242e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Overpass:ital,wght@0,600;0,800;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:ital,wght@0,600;0,800;1,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;--land:light-dark(#ece7da,#10202a);--st:light-dark(#fbfaf4,#1c323e);--water:light-dark(#a9d8e8,#0b3646);--wink:light-dark(#2b6f88,#7cc3d8);--park:light-dark(#cfe4b6,#15352b);--ink:light-dark(#13242e,#eef4f5);--panel:light-dark(#fff,#172b36);--mute:light-dark(#4f5f67,#a4b6be);--line:light-dark(#d6d0c2,#2c4652);--roof:light-dark(#f8f5ee,#294352);--wn:light-dark(#e2dccf,#223a48);--we:light-dark(#cfc7b7,#1d3340);--ws:light-dark(#b9af9c,#152733);--ww:light-dark(#d9d2c3,#203745);--hz:light-dark(rgb(232 238 240/.95),rgb(9 22 30/.95));--sky:light-dark(#dcebf0,#0a1820);--acc:#d6127e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -51,7 +51,6 @@ header>*,#lc>*,#rt>*{pointer-events:auto}
 .pill{padding:2px 18px 0;display:inline-flex;align-items:center;gap:8px}
 .pill small{font-weight:600;color:var(--mute);font-size:14px}
 .round{width:48px;display:grid;place-items:center;padding:0}
-#dim{padding-top:3px;font-size:16px}
 #empty{position:fixed;left:16px;right:16px;top:calc(50% - 60px);margin:auto;width:max-content;max-width:calc(100% - 32px);text-align:center;background:var(--ink);color:var(--panel);font-weight:800;padding:12px 18px 9px;border-radius:14px;z-index:5;pointer-events:none}
 #lc{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(max(8px,env(safe-area-inset-bottom)) + 62px);display:flex;flex-direction:column;align-items:flex-start;gap:10px;z-index:20;pointer-events:none}
 .sheet{position:fixed;left:0;right:0;bottom:0;margin:auto;max-width:560px;max-height:92%;overflow:auto;background:var(--panel);border-radius:22px 22px 0 0;padding:18px max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:50;box-shadow:0 -6px 30px rgb(0 0 0/.25)}
@@ -88,12 +87,7 @@ blockquote{margin:10px 0 0;padding:8px 12px 6px;border-radius:12px;background:va
 .stc b{display:block;font-size:18px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stc span{display:flex;align-items:center;gap:6px;margin-top:6px;color:#aab3bc;font-weight:600;font-size:16px}
 .stc[aria-pressed=true]{background:#fff;color:#111}.stc[aria-pressed=true] span{color:#333}
-#dep .note{margin:8px 0 0;color:#aab3bc;font-size:14px;font-weight:600}
-#dep .lbl{margin:22px 0 0;color:#aab3bc;font-size:16px;font-weight:600}
-#dep h2{margin:0;font-size:30px;line-height:1.1;font-weight:800}
-#fil{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
-#fil button{min-width:52px;min-height:44px;padding:2px 14px 0;border-radius:10px;border:1.5px solid #1a8fd6;background:none;color:#cfd6dc;font:600 17px/1 Overpass,system-ui,sans-serif}
-#fil button[aria-pressed=true]{background:#fff;border-color:#fff;color:#111}
+#dep h2{margin:22px 0 0;font-size:30px;line-height:1.1;font-weight:800}
 .alert{margin:14px 0 4px;border-radius:14px;padding:12px 14px 10px;font-weight:700;line-height:1.3}
 .alert.bad{background:#4a1418;color:#ffd9dc;border:1.5px solid #e5484d}
 .alert.ok{background:#12301f;color:#c7f0d4;border:1.5px solid #2f9e5b}
@@ -141,7 +135,6 @@ blockquote{margin:10px 0 0;padding:8px 12px 6px;border-radius:12px;background:va
     <button class="round" id="compass" aria-label="North up" aria-pressed="true">
       <svg width="30" height="30" viewBox="-15 -15 30 30"><g id="needle"><path d="M0-12 5 0H-5z" fill="#d22d2a"/><path d="M0 12 5 0H-5z" fill="currentColor" opacity=".35"/></g><circle r="2" fill="currentColor"/></svg>
     </button>
-    <button class="round" id="dim" aria-label="Show flat 2D map">2D</button>
   </div>
 </header>
 
@@ -171,12 +164,9 @@ blockquote{margin:10px 0 0;padding:8px 12px 6px;border-radius:12px;background:va
   </div>
   <div class="wrap">
     <div id="stops" role="group" aria-label="Stops near you"></div>
-    <p class="note" id="locNote" hidden>Location off: stops near the city centre</p>
     <div id="ride"></div>
-    <p class="lbl">Departures</p>
     <h2 id="depStop"></h2>
     <div id="alertBox"></div>
-    <div id="fil" role="group" aria-label="Lines"></div>
     <ul id="rows" aria-label="Lines from this stop"></ul>
     <div class="ad" role="complementary" aria-label="Advertisement">Ad space</div>
   </div>
@@ -206,7 +196,8 @@ const inPark=(x,y)=>PARKS.some(p=>((x-p.x)/(p.rx+80))**2+((y-p.y)/(p.ry+80))**2<
 const inBasin=(x,y)=>BASINS.some(b=>x>b[0][0]-60&&x<b[1][0]+60&&y>b[0][1]-60&&y<b[2][1]+60);
 const nearPath=(x,y,list,d)=>list.some(p=>{for(let i=0;i<p.length-1;i++)if(segD(x,y,p[i],p[i+1]).d<d)return true;return false});
 const pathD=(x,y,list)=>{let m=Infinity;for(const p of list)for(let i=0;i<p.length-1;i++)m=Math.min(m,segD(x,y,p[i],p[i+1]).d);return m};
-const CEN=P(57.7050,11.9660),BLD=[];
+const CEN=P(57.7050,11.9660),BLD=[];let bldDone=false;
+function makeBLD(){if(bldDone)return;bldDone=true; // only the map needs these: built on first use, not at start
 for(let x0=BX[0];x0<BX[1];x0+=200)for(let y0=BY[0];y0<BY[1];y0+=200){
  const mx=x0+100,my=y0+100,i=x0/200,j=y0/200;
  if(riverD(mx,my)<120||inPark(mx,my)||inBasin(mx,my))continue;
@@ -219,7 +210,7 @@ for(let x0=BX[0];x0<BX[1];x0+=200)for(let y0=BY[0];y0<BY[1];y0+=200){
  const r=rnd(s);
  const boxes=r<.4?[a]:r<.7?[[a[0],a[1],(a[0]+a[2])/2-6,a[3]],[(a[0]+a[2])/2+6,a[1],a[2],a[3]]]:[[a[0],a[1],a[2],(a[1]+a[3])/2-6],[a[0],(a[1]+a[3])/2+6,a[2],a[3]]];
  boxes.forEach((b,k)=>BLD.push({x0:b[0],y0:b[1],x1:b[2],y1:b[3],h:ht(k),mx:(b[0]+b[2])/2,my:(b[1]+b[3])/2}));
-}
+}}
 const sched=(L,dir)=>{ // scheduled seconds along the direction's stop order; sample lines get times from distance
  const seq=dirSeq(L,dir);if(L.dirs&&L.dirs[dir])return L.dirs[dir].t;const v=L.type==='Bus'?5.5:5;let t=0;return seq.map((n,i)=>i?(t+=Math.hypot(ST[n][0]-ST[seq[i-1]][0],ST[n][1]-ST[seq[i-1]][1])/v+24):0)};
 
@@ -303,7 +294,7 @@ const w0=(t,fs,wt)=>{g.font=`${wt} ${fs}px Overpass, system-ui, sans-serif`;retu
 const fsBy=(d,big,small)=>Math.round(clamp(big-d/110,small,big));
 
 function draw(C,LY){
- const act=active();
+ makeBLD();const act=active();
  g.setTransform(dpr,0,0,dpr,0,0);
   const R=Math.min(Math.max(W,Ht)*2/V.s+300,2200),BV=BLD.filter(b=>Math.abs(b.mx-V.cx)<R&&Math.abs(b.my-V.cy)<R);
   g.fillStyle=K.land;g.fillRect(0,0,W,Ht);{g.beginPath();for(const q of BLOCKS)if(Math.abs(q[0]+100-V.cx)<R&&Math.abs(q[1]+100-V.cy)<R)poly(C,rect([q[0]-hw(q[0])-1,q[1]-hw(q[1])-1,q[2]+hw(q[2])+1,q[3]+hw(q[3])+1]),0);g.fillStyle=K.st;g.fill();g.beginPath();for(const q of BLOCKS)if(Math.abs(q[0]+100-V.cx)<R&&Math.abs(q[1]+100-V.cy)<R)poly(C,rect(q));g.fillStyle=K.land;g.fill()}
@@ -551,7 +542,6 @@ function openCard(s){sel=s;dirty=true;if(auto||focus){focus=true;auto=false;T.cx
 
 /* ---------- map buttons ---------- */
 $('#compass').onclick=()=>{askCompass();if(!hasH){setTimeout(()=>{if(!hasH)toast('No compass here: north stays up')},1200);return}northUp=!northUp;compassUI();toast(northUp?'North up':'Map turns with you')};
-$('#dim').onclick=()=>{const flat=T.t>0;T.t=flat?0:TILT;$('#dim').textContent=flat?'3D':'2D';$('#dim').setAttribute('aria-label',flat?'Show 3D map':'Show flat 2D map')};
 function refit(){auto=true;$('#recenter').hidden=true}
 $('#recenter').onclick=refit;
 
@@ -574,7 +564,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')hideAll()});
 /* ---------- departures: the main screen ----------
    Near stops as cards; for the chosen stop, every line and direction that leaves it, red when Catchers are on it.
    Red fades with the sighting's age: solid = just seen, pale = nearly 4 minutes old. Tapping a row makes it "your ride". */
-let depOn=true,depStop=null,depLine='all',ride=null;
+let depOn=true,depStop=null,ride=null;
 try{ride=JSON.parse(localStorage.getItem('controlante.ride'))||null}catch(e){}
 const span=(lo,hi)=>{const x=Math.max(1,Math.round(lo/60)),y=Math.max(x,Math.round(hi/60));return lo<=30?'Now':x===y?`${x} min`:`${x}–${y} min`};
 const nearStops=()=>{const all=STOPS.filter(s=>s.lines.length).map(s=>({s,d:dist(s)})).sort((a,b)=>a.d-b.d);const n=all.filter(o=>o.d<1500).slice(0,6);return n.length>=3?n:all.slice(0,3)};
@@ -619,7 +609,6 @@ const badge=L=>`<span class="bdg" style="--c:${L.c};--tc:${L.tc}">${esc(L.ref)}<
 let lastBad=0;
 function renderDep(){
  const ns=nearStops();if(!depStop||!ns.some(o=>o.s.name===depStop))depStop=ns[0]&&ns[0].s.name;
- $('#locNote').hidden=U.fix;
  $('#stops').innerHTML=ns.map(o=>`<button class="stc" data-stop="${esc(o.s.name)}" aria-pressed="${o.s.name===depStop}"><b>${esc(o.s.name)}</b><span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg>${U.fix?fmtD(o.d):'centre'}</span></button>`).join('');
  // your ride
  let rideBad=0;
@@ -634,21 +623,18 @@ function renderDep(){
  // the stop
  $('#depStop').textContent=depStop||'';
  const rows=depStop?rowsAt(depStop).map(r=>({...r,th:threat(r.L,r.k,depStop)})):[];
- const refs=[...new Set(rows.map(r=>r.L.ref))];if(depLine!=='all'&&!refs.includes(depLine))depLine='all';
  const bad=rows.filter(r=>r.th&&r.th.k<=2),wait=active().filter(s=>s.foot&&s.kind==='stop'&&s.stop===depStop);
  const fresh=Math.min(...bad.map(r=>r.th.a),...wait.map(age));
  $('#alertBox').innerHTML=wait.length||bad.length?`<div class="alert bad" style="${redBg(fresh)}" role="alert"><ul class="pl">${wait.map(s=>`<li style="${redPill(age(s))}">Waiting here</li>`).join('')}${bad.filter(r=>!r.th.here).map(r=>`<li style="${redPill(r.th.a)}">${badge(r.L)} ${esc(r.th.w)}</li>`).join('')}</ul></div>`
   :rows.length?'<div class="alert ok" role="status"><div class="clr">✓ Clear</div></div>':'';
- $('#fil').innerHTML=refs.length>1?`<button data-line="all" aria-pressed="${depLine==='all'}">All</button>`+refs.map(r=>`<button data-line="${esc(r)}" aria-pressed="${depLine===r}">${esc(r)}</button>`).join(''):'';
- const shown=rows.filter(r=>depLine==='all'||r.L.ref===depLine).sort((a,b)=>(a.th?a.th.k:9)-(b.th?b.th.k:9));
+ const shown=rows.slice().sort((a,b)=>(a.th?a.th.k:9)-(b.th?b.th.k:9));
  $('#rows').innerHTML=shown.length?shown.map(r=>{const th=r.th,on=ride&&ride.ref===r.L.ref&&ride.k===r.k&&ride.stop===depStop,hot=th&&th.k<=2;
   return`<li><button class="dr${hot?' hot':''}" style="${hot?redRow(th.a):''}" data-ref="${esc(r.L.ref)}" data-k="${esc(r.k)}" aria-pressed="${!!on}" aria-label="${esc(r.L.type)} ${esc(r.L.ref)} to ${esc(r.to)}. ${th?`Catchers: ${esc(th.t)}, ${esc(th.w)}`:'No Catchers'}. ${on?'Your ride':''}">
    ${badge(r.L)}<span class="to">${on?'<i class="me-dot" aria-hidden="true"></i>':''}${esc(r.to)}</span><span class="sub">${th?esc(th.t):''}</span>
    <span class="rt${hot?'':' mute'}" style="${hot?redPill(th.a):''}">${th?esc(th.w):'—'}</span><svg class="ch" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></button></li>`}).join('')
   :'<li class="empty">No lines here</li>';
 }
-$('#stops').addEventListener('click',e=>{const b=e.target.closest('[data-stop]');if(!b)return;depStop=b.dataset.stop;depLine='all';renderDep()});
-$('#fil').addEventListener('click',e=>{const b=e.target.closest('[data-line]');if(!b)return;depLine=b.dataset.line;renderDep()});
+$('#stops').addEventListener('click',e=>{const b=e.target.closest('[data-stop]');if(!b)return;depStop=b.dataset.stop;renderDep()});
 $('#rows').addEventListener('click',e=>{const b=e.target.closest('.dr');if(!b)return;const r={ref:b.dataset.ref,k:b.dataset.k,stop:depStop};
  ride=ride&&ride.ref===r.ref&&ride.k===r.k&&ride.stop===r.stop?null:r;try{ride?localStorage.setItem('controlante.ride',JSON.stringify(ride)):localStorage.removeItem('controlante.ride')}catch(e){}
  lastBad=0;renderDep();if(ride)$('#dep').scrollTo({top:0,behavior:reduce?'auto':'smooth'})});
@@ -670,13 +656,16 @@ function demoSeed(){
  const t=Date.now(),key='controlante.mock.sightings';let l=[];try{l=JSON.parse(localStorage.getItem(key))||[]}catch(e){}
  raws.forEach(([raw,m],i)=>{if(!l.some(r=>r.raw===raw))l.push({id:'demo-'+t.toString(36)+i,raw,seenAt:t-m*60000,postedAt:t})});
  try{localStorage.setItem(key,JSON.stringify(l))}catch(e){}}
-async function pull(){try{let rs=await API.list();
+async function pull(){try{let rs=await API.list();try{localStorage.setItem('controlante.last',JSON.stringify(rs.filter(r=>now()-r.seenAt<TEN)))}catch(e){}
  if(API.mode==='mock'&&(U.fix||Date.now()-T0>2500)&&!rs.some(r=>Date.now()-r.seenAt<TEN)){demoSeed();rs=await API.list()}
  if(setRecords(rs))build()}catch(e){}}
 API.onChange(pull);
 
 /* ---------- start ---------- */
+try{const c=JSON.parse(localStorage.getItem('controlante.last')||'[]');if(c.length)setRecords(c)}catch(e){}
 resize();compassUI();build();V.s=T.s=fit();setInterval(build,15000);setInterval(pull,5000);pull();setTimeout(pull,2600);requestAnimationFrame(frame);
+setTimeout(()=>(window.requestIdleCallback||setTimeout)(makeBLD),1500); // get the map ready while the departures are read
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 }
 </script>
 </body>

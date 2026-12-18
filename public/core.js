@@ -108,7 +108,10 @@ function parse(raw){
  raw=String(raw||'').replace(/(^|\s)åt\s/gi,'$1mot ');
  const D={team:null,v:'',dir:null,to:null,from:null,stop:null,rel:'at',area:null,ago:0,pin:null,clock:null,foot:false,miss:[]};
  const cm=raw.match(/(^|[^\d:.])([01]?\d|2[0-3])[:.]([0-5]\d)(?![\d:])/);if(cm){D.clock=[+cm[2],+cm[3]];raw=raw.replace(cm[0],cm[1]+' ')}
- const t=norm(raw),w=t.split(' ').filter(Boolean);
+ let t=norm(raw);
+ // "3 st" / "3st" / "tre stycken" = how many Catchers, never a line number
+ t=t.replace(/(^| )(\d{1,2}|en|ett|tva|tre|fyra|fem|sex|sju|atta|nio|tio|par|nagra) ?(st|stk|styck|stycken|pers|personer)(?= |$)/g,'$1').trim();
+ const w=t.split(' ').filter(Boolean);
  const NW={en:1,ett:1,one:1,tva:2,two:2,tre:3,three:3,fyra:4,four:4,fem:5,five:5,sex:6,six:6,sju:7,seven:7,atta:8,eight:8,nio:9,nine:9,tio:10,ten:10,par:2};
  const am=t.match(/\b(\d+|en|ett|one|tva|two|tre|three|fyra|four|fem|five|sex|six|sju|seven|atta|eight|nio|nine|tio|ten|par) ?(min|minuter|minut|mins|minutes|minute|m)\b/);if(am)D.ago=NW[am[1]]||+am[1];
  for(const x of w)if(TEAMK[x]){D.team=TEAMK[x];break}

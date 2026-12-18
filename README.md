@@ -20,6 +20,7 @@ The posting page:
 
 - Trams 1–12 and 43 city bus lines (17–99, X5, 114, 199, 753–758): those whose stops all lie on the map and that run 20+ daytime trips each way.
 - The message reader knows Swedish and English words for at (på, vid), heading (mot, till, åt …-hållet), next (nästa), from (från) and on foot (står, väntar).
+- **3 st** (also 3st, tre stycken, 3 pers): how many Catchers, never a line number.
 - **mot stan** (also centrum, innerstan, city): the direction toward the city centre (Brunnsparken). A line that never comes within 2 km of the centre counts its end nearer town.
 
 ## Files
@@ -29,6 +30,7 @@ public/index.html            map
 public/r8k2xq7m/index.html   posting page (runners)
 public/a3m7vq9x/index.html   admin page
 public/core.js               tram and city bus data (Västtrafik GTFS) and the message reader
+public/sw.js                 keeps the app on the phone so it opens at once and offline
 public/api.js                talks to the API; falls back to a stand-in in the browser when there is no backend
 netlify/functions/sightings.mjs   /api/sightings: the map's sightings and runners' posts
 netlify/functions/admin.mjs       /api/admin: runners and points

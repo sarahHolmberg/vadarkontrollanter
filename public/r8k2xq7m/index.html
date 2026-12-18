@@ -11,7 +11,7 @@
 <title>Controlante · post</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--g:#39ff6a;--gd:#1d8a3a;--bad:#ff5a4a;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -198,6 +198,7 @@ $('#fix').onclick=()=>{
 $('#cancel').onclick=closeFix;
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#fixDlg').hidden)closeFix();else if(!$('#ptsDlg').hidden)$('#ptsX').click();else if(!$('#codeDlg').hidden)$('#codeX').click()});
 }
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script>
 </body>
 </html>
