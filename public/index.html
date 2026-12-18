@@ -237,8 +237,8 @@ function proj(C,x,y,z=0){const dx=x-C.v.cx,dy=y-C.v.cy,rx=dx*C.c-dy*C.s,ry=dx*C.
  if(d<C.near)return{x:C.X0+rx,y:Ht*20,d,k:0,b:1,rx,ry};const k=C.f/d;return{x:C.X0+rx*k,y:C.Y0-up*k,d,k,b:0,rx,ry}}
 function unproj(C,sx,sy){const a=(sx-C.X0)/C.f,b=(C.Y0-sy)/C.f;let den=b*C.st-C.ct;if(den>-.08)den=-.08;const ry=b*C.D/den,d=C.D-ry*C.st,rx=a*d;
  return{x:rx*C.c+ry*C.s+C.v.cx,y:-rx*C.s+ry*C.c+C.v.cy}}
-const age=s=>Math.max(0,Math.min(4,(now()-s.seenAt)/60000));
-const size=a=>Math.round(44-6.5*a); // fresh 44 px down to 18 px at 4 min: size encodes freshness only
+const age=s=>Math.max(0,Math.min(10,(now()-s.seenAt)/60000));
+const size=a=>Math.round(44-2.6*a); // fresh 44 px down to 18 px at 10 min: size encodes freshness only
 const lab=a=>a<1?'now':Math.floor(a)+' min';
 const dist=s=>Math.hypot(s.x-U.x,s.y-U.y);
 const fmtD=d=>d<1000?Math.max(10,Math.round(d/10)*10)+' m':(d/1000).toFixed(1)+' km';
@@ -524,8 +524,8 @@ function status(s){ // {t: short status, q: small qualifier}
  const r=res[0];if(!r)return null;
  if(!s.dir&&r.k<3)r.t+=' ?';return r;
 }
-/* confidence as colour: red that fades as the sighting ages (solid now, pale at 4 minutes) */
-const cf=a=>clamp(1-a/4,0,1);
+/* confidence as colour: red that fades as the sighting ages (solid now, pale at 10 minutes) */
+const cf=a=>clamp(1-a/10,0,1);
 const redTxt=a=>`color:rgba(214,40,46,${(.35+.65*cf(a)).toFixed(2)})`;
 const redPill=a=>`background:rgba(229,52,58,${(.3+.7*cf(a)).toFixed(2)});color:${cf(a)>.45?'#fff':'#ffd9db'}`;
 const redRow=a=>`background:rgba(229,52,58,${(.08+.3*cf(a)).toFixed(2)})`;
@@ -563,7 +563,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')hideAll()});
 
 /* ---------- departures: the main screen ----------
    Near stops as cards; for the chosen stop, every line and direction that leaves it, red when Catchers are on it.
-   Red fades with the sighting's age: solid = just seen, pale = nearly 4 minutes old. Tapping a row makes it "your ride". */
+   Red fades with the sighting's age: solid = just seen, pale = nearly 10 minutes old. Tapping a row makes it "your ride". */
 let depOn=true,depStop=null,ride=null;
 try{ride=JSON.parse(localStorage.getItem('controlante.ride'))||null}catch(e){}
 const span=(lo,hi)=>{const x=Math.max(1,Math.round(lo/60)),y=Math.max(x,Math.round(hi/60));return lo<=30?'Now':x===y?`${x} min`:`${x}–${y} min`};
