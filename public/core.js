@@ -86,7 +86,7 @@ const bearing=(a,b)=>(Math.atan2(b[0]-a[0],-(b[1]-a[1]))*180/Math.PI+360)%360;
 
 const uid=()=>Math.random().toString(36).slice(2,10);
 const now=()=>Date.now();
-const TEN=600000; // sightings drop off after 10 minutes
+const TEN=240000; // sightings drop off after 4 minutes
 /* =========================================================
    Reading a group-chat message (Swedish or English)
    ========================================================= */
@@ -172,7 +172,7 @@ const title=s=>{const L=LM[s.vehicle],to=(L&&s.dir&&L.dirs[s.dir]&&L.dirs[s.dir]
  if(s.foot)return`${s.kind==='stop'?`Waiting at ${s.stop||s.from}`:'On foot'}${v?` for ${v.replace(/^Tram/,'tram').replace(/^Bus/,'bus')}`:''}${s.to?' → '+s.to:''}`;
  return`${v}${to?' → '+to:''}`};
 
-/* Can this message go on the map? ok: placed somewhere useful; old: seen over 10 minutes ago. */
+/* Can this message go on the map? ok: placed somewhere useful; old: seen over 4 minutes ago. */
 function judge(raw){const D=parse(raw),L=LM[D.v],o=locate(D),t=D.clock?clockT(D.clock):now()-D.ago*60000;
  const ok=['stop','between','toward','area'].includes(o.kind)||(o.kind==='line'&&!!L);
  return{D,o,ok,seenAt:t,old:now()-t>TEN}}

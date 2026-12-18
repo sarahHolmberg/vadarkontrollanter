@@ -152,7 +152,7 @@ async function go(){
  const raw=msg.value.trim();if(!raw||busy)return;
  const j=judge(raw);
  if(!j.ok){say('NOT UNDERSTOOD. TAP i TO FIX',1);if(code)API.post(code,{raw,miss:true}).catch(()=>{});return}
- if(j.old){say('TOO OLD: SEEN OVER 10 MIN AGO',1);return}
+ if(j.old){say('TOO OLD: SEEN OVER 4 MIN AGO',1);return}
  if(!code){askCode('',go);return}
  busy=true;send.disabled=true;say('SENDING…');
  try{const r=await API.post(code,{raw,seenAt:j.seenAt});
